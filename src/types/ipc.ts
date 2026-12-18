@@ -44,6 +44,24 @@ export interface OpenedFileData {
   bytes: Uint8Array;
 }
 
+export interface BackupResult {
+  filePath: string;
+  lastBackupDate: string;
+}
+
+export interface RestoreResult {
+  restoredFrom: string;
+  restoredFilesCount: number;
+}
+
+export type ExportFormat = 'xlsx' | 'csv';
+
+export interface ExportResult {
+  filePath: string;
+  rowCount: number;
+  format: ExportFormat;
+}
+
 export interface RepoIgApi {
   storage: {
     getStats: () => Promise<IpcResponse<StorageStats>>;
@@ -59,6 +77,13 @@ export interface RepoIgApi {
     create: (payload: CollectionInputPayload) => Promise<IpcResponse<CollectionRecord>>;
     update: (id: number, payload: CollectionInputPayload) => Promise<IpcResponse<CollectionRecord>>;
     delete: (id: number) => Promise<IpcResponse<boolean>>;
+  };
+  backup: {
+    createFull: () => Promise<IpcResponse<BackupResult>>;
+    restoreFull: () => Promise<IpcResponse<RestoreResult>>;
+  };
+  export: {
+    data: (format: ExportFormat) => Promise<IpcResponse<ExportResult>>;
   };
 }
 

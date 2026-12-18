@@ -180,7 +180,14 @@ export function App(): ReactElement {
           ) : null}
 
           {activePage === 'settings' ? (
-            <Settings stats={stats} onStorageChanged={() => void loadStorageStats()} />
+            <Settings
+              stats={stats}
+              onStorageChanged={() => void loadStorageStats()}
+              onDataRestored={() => {
+                void loadStorageStats();
+                void loadCollections(catalogFilter);
+              }}
+            />
           ) : null}
 
           {activePage === 'catalog' ? (

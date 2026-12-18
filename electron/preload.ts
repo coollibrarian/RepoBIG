@@ -16,6 +16,13 @@ const repoigApi = {
     update: (id: number, payload: unknown) => ipcRenderer.invoke('collections:update', id, payload),
     delete: (id: number) => ipcRenderer.invoke('collections:delete', id),
   },
+  backup: {
+    createFull: () => ipcRenderer.invoke('backup:createFull'),
+    restoreFull: () => ipcRenderer.invoke('backup:restoreFull'),
+  },
+  export: {
+    data: (format: 'xlsx' | 'csv') => ipcRenderer.invoke('export:data', format),
+  },
 };
 
 contextBridge.exposeInMainWorld('repoig', repoigApi);

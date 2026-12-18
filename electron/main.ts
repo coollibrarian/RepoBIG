@@ -1,6 +1,7 @@
 import path from 'path';
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import { closeDatabase, initDatabase } from './db/database';
+import { createFullBackup, restoreFullBackup } from './services/backupService';
 import {
   handleCreateCollection,
   handleDeleteCollection,
@@ -8,6 +9,8 @@ import {
   handleListCollections,
   handleUpdateCollection,
 } from './services/collectionService';
+import { exportCatalogData } from './services/exportService';
+import type { ExportFormat } from './services/exportService';
 import {
   getSettingsInfo,
   getStorageStats,
@@ -136,6 +139,18 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('collections:delete', (_event, id: number) => {
     return handleDeleteCollection(id);
+  });
+
+  ipcMain.handle('backup:createFull', async () => {
+    return createFullBackup(mainWindow);
+  });
+
+  ipcMain.handle('backup:restoreFull', async () => {
+    return restoreFullBackup(mainWindow);
+  });
+
+  ipcMain.handle('export:data', async (_event, format: ExportFormat) => {
+    return exportCatalogData(mainWindow, format);
   });
 }
 
