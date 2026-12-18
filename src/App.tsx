@@ -4,7 +4,7 @@ import { Topbar } from '@/components/layout/Topbar';
 import { CatalogForm } from '@/pages/CatalogForm';
 import { CatalogList } from '@/pages/CatalogList';
 import { Dashboard } from '@/pages/Dashboard';
-import { PlaceholderPage } from '@/pages/PlaceholderPage';
+import { LabelStudio } from '@/pages/LabelStudio';
 import { Settings } from '@/pages/Settings';
 import type { ReactElement } from 'react';
 import type { NavPageId } from '@/components/layout/Sidebar';
@@ -208,13 +208,7 @@ export function App(): ReactElement {
             />
           ) : null}
 
-          {activePage === 'labels' ? (
-            <PlaceholderPage
-              title="Label Studio"
-              description="Generator Nomor Panggil dan cetak massal label + QR Code ke PDF ukuran A4."
-              phaseLabel="Phase 4"
-            />
-          ) : null}
+          {activePage === 'labels' ? <LabelStudio records={records} /> : null}
         </main>
       </div>
     </div>

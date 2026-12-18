@@ -9,6 +9,7 @@ import {
   Save,
   Sparkles,
   Trash2,
+  Wand2,
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { EbookOaMetadataFields } from '@/components/forms/EbookOaMetadataFields';
@@ -24,6 +25,7 @@ import {
   getDefaultValuesForType,
   PETA_RDA_DEFAULTS,
 } from '@/schemas/collectionSchema';
+import { buildCallNumber } from '@/utils/callNumber';
 import { cn } from '@/utils/cn';
 import { COLLECTION_TYPE_LABELS, formatBytes } from '@/utils/formatters';
 import type { ReactElement } from 'react';
@@ -169,6 +171,17 @@ export function CatalogForm({
     if (!watch('ddc_code')) {
       setValue('ddc_code', '912');
     }
+  };
+
+  const handleGenerateCallNumber = (): void => {
+    const generated = buildCallNumber({
+      collectionType: activeType,
+      ddcCode: watch('ddc_code'),
+      authorOrCreator: watch('author_or_creator'),
+      subjectOrRegion: watch('subject_or_region'),
+      title: watch('title'),
+    });
+    setValue('call_number', generated, { shouldDirty: true });
   };
 
   const onSubmit = async (values: CollectionFormValues): Promise<void> => {
@@ -378,15 +391,26 @@ export function CatalogForm({
               label="Nomor Panggil (Call Number)"
               htmlFor="call_number"
               error={errors.call_number?.message}
-              hint="Generator otomatis akan tersedia di Phase 4."
+              hint="Format standar: DDC + 3 huruf tajuk/wilayah + 1 huruf awal judul."
             >
-              <input
-                id="call_number"
-                type="text"
-                placeholder="Contoh: 912 CIB p"
-                className={cn(INPUT_CLASS_NAME, 'font-mono')}
-                {...register('call_number')}
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  id="call_number"
+                  type="text"
+                  placeholder="Contoh: 912 CIB p"
+                  className={cn(INPUT_CLASS_NAME, 'font-mono')}
+                  {...register('call_number')}
+                />
+                <Button
+                  variant="secondary"
+                  onClick={handleGenerateCallNumber}
+                  icon={<Wand2 className="h-4 w-4" />}
+                  className="shrink-0"
+                  title="Buat Nomor Panggil otomatis dari DDC, Wilayah/Pengarang, dan Judul"
+                >
+                  Buat Nomor Panggil
+                </Button>
+              </div>
             </FormField>
 
             <FormField
