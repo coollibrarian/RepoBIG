@@ -74,6 +74,8 @@ export interface CollectionInputPayload {
   rda_media_type?: string | null;
   rda_carrier_type?: string | null;
   external_url?: string | null;
+  source_file_path?: string | null;
+  remove_attachment?: boolean;
   extra_metadata: Record<string, unknown>;
   notes?: string | null;
 }

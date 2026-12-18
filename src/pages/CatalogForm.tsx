@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowLeft, CheckCircle2, Copy, Save, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Copy,
+  FileText,
+  Paperclip,
+  Save,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { EbookOaMetadataFields } from '@/components/forms/EbookOaMetadataFields';
 import { KaryaStafMetadataFields } from '@/components/forms/KaryaStafMetadataFields';
@@ -16,12 +25,12 @@ import {
   PETA_RDA_DEFAULTS,
 } from '@/schemas/collectionSchema';
 import { cn } from '@/utils/cn';
-import { COLLECTION_TYPE_LABELS } from '@/utils/formatters';
+import { COLLECTION_TYPE_LABELS, formatBytes } from '@/utils/formatters';
 import type { ReactElement } from 'react';
 import type { FieldErrors } from 'react-hook-form';
 import type { CollectionFormValues } from '@/schemas/collectionSchema';
 import type { CollectionInputPayload, CollectionRecord } from '@/types/collection';
-import type { CollectionType } from '@/types/ipc';
+import type { CollectionType, SelectedFileInfo } from '@/types/ipc';
 
 export type CatalogFormMode = 'create' | 'edit' | 'duplicate';
 
@@ -94,6 +103,8 @@ export function CatalogForm({
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [pendingFile, setPendingFile] = useState<SelectedFileInfo | null>(null);
+  const [removeExistingAttachment, setRemoveExistingAttachment] = useState(false);
 
   const initialValues = initialRecord
     ? parseRecordToFormValues(initialRecord, mode)
@@ -116,10 +127,14 @@ export function CatalogForm({
       ? parseRecordToFormValues(initialRecord, mode)
       : getDefaultValuesForType('PETA');
     reset(nextValues);
+    setPendingFile(null);
+    setRemoveExistingAttachment(false);
     setSubmitStatus(null);
   }, [initialRecord, mode, reset]);
 
   const activeType = watch('collection_type');
+  const ebookSaveMode = activeType === 'EBOOK_OA' ? watch('extra_metadata.mode_simpan') : undefined;
+  const isLinkOnlyEbook = activeType === 'EBOOK_OA' && ebookSaveMode === 'link_only';
 
   const handleCollectionTypeChange = (nextType: CollectionType): void => {
     const defaults = getDefaultValuesForType(nextType);
@@ -137,6 +152,14 @@ export function CatalogForm({
       subject_or_region: currentRegion,
       notes: currentNotes,
     });
+  };
+
+  const handleSelectAttachment = async (): Promise<void> => {
+    const response = await window.repoig.storage.selectFile();
+    if (response.success && response.data) {
+      setPendingFile(response.data);
+      setRemoveExistingAttachment(false);
+    }
   };
 
   const handleAutoFillPetaRda = (): void => {
@@ -164,6 +187,8 @@ export function CatalogForm({
       rda_media_type: values.rda_media_type || null,
       rda_carrier_type: values.rda_carrier_type || null,
       external_url: values.external_url || null,
+      source_file_path: !isLinkOnlyEbook ? (pendingFile?.sourcePath ?? null) : null,
+      remove_attachment: removeExistingAttachment,
       extra_metadata: values.extra_metadata as Record<string, unknown>,
       notes: values.notes || null,
     };
@@ -434,7 +459,86 @@ export function CatalogForm({
         <Card className="p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
             <div>
-              <h3 className="text-lg font-semibold text-[#0F172A]">4. Standar RDA &amp; Catatan</h3>
+              <h3 className="text-lg font-semibold text-[#0F172A]">4. Berkas Digital</h3>
+              <p className="text-xs text-[#64748B]">
+                Unggah berkas PDF atau gambar peta (JPG, PNG, WebP). Berkas akan disalin rapi ke
+                folder penyimpanan aktif.
+              </p>
+            </div>
+
+            {!isLinkOnlyEbook ? (
+              <Button
+                variant="outline"
+                onClick={() => void handleSelectAttachment()}
+                icon={<Paperclip className="h-4 w-4" />}
+              >
+                Pilih Berkas
+              </Button>
+            ) : null}
+          </div>
+
+          {isLinkOnlyEbook ? (
+            <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-xs text-[#64748B]">
+              Mode simpan <span className="font-semibold text-[#0F172A]">Link-Only</span> aktif.
+              Untuk melampirkan berkas PDF lokal, ubah Mode Simpan menjadi{' '}
+              <span className="font-semibold text-[#0F172A]">Salinan PDF Lokal</span> pada bagian
+              Metadata Khusus di atas.
+            </div>
+          ) : pendingFile ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 text-sm text-[#15803D]">
+              <div className="flex items-center gap-2.5">
+                <FileText className="h-4 w-4 shrink-0" />
+                <div>
+                  <div className="font-medium">{pendingFile.fileName}</div>
+                  <div className="font-mono text-xs">
+                    {formatBytes(pendingFile.fileSizeBytes)} (Siap disalin saat disimpan)
+                  </div>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                onClick={() => setPendingFile(null)}
+                icon={<Trash2 className="h-4 w-4" />}
+                className="text-[#B91C1C] hover:bg-[#FEF2F2]"
+              >
+                Batal Pilih
+              </Button>
+            </div>
+          ) : mode === 'edit' && initialRecord?.file_path && !removeExistingAttachment ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-sm">
+              <div className="flex items-center gap-2.5">
+                <FileText className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                <div>
+                  <div className="font-mono text-xs font-medium text-[#0F172A]">
+                    {initialRecord.file_path}
+                  </div>
+                  <div className="font-mono text-xs text-[#64748B]">
+                    {formatBytes(initialRecord.file_size_bytes)}
+                  </div>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                onClick={() => setRemoveExistingAttachment(true)}
+                icon={<Trash2 className="h-4 w-4" />}
+                className="text-[#B91C1C] hover:bg-[#FEF2F2]"
+              >
+                Hapus Lampiran
+              </Button>
+            </div>
+          ) : (
+            <div className="rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 py-5 text-center text-xs text-[#64748B]">
+              {removeExistingAttachment
+                ? 'Lampiran sebelumnya akan dihapus saat perubahan disimpan.'
+                : 'Belum ada berkas yang dipilih (opsional).'}
+            </div>
+          )}
+        </Card>
+
+        <Card className="p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+            <div>
+              <h3 className="text-lg font-semibold text-[#0F172A]">5. Standar RDA &amp; Catatan</h3>
               <p className="text-xs text-[#64748B]">
                 Ruas Content Type, Media Type, dan Carrier Type sesuai standar RDA.
               </p>

@@ -6,6 +6,7 @@ import {
   listCollections,
   updateCollection,
 } from '../db/queries';
+import { copyAttachmentToStorage, deleteStorageFile } from './storageService';
 import type { CollectionFilterParams, CollectionRecord, CollectionWriteData } from '../db/queries';
 import type { IpcResponse } from './storageService';
 
@@ -36,6 +37,8 @@ const basePayloadSchema = z.object({
   rda_media_type: optionalNullableString,
   rda_carrier_type: optionalNullableString,
   external_url: optionalNullableString,
+  source_file_path: optionalNullableString,
+  remove_attachment: z.boolean().optional().default(false),
   notes: optionalNullableString,
 });
 
@@ -115,24 +118,59 @@ const payloadSchema = z.discriminatedUnion('collection_type', [
     }),
 ]);
 
-function normalizeWriteData(rawPayload: unknown): CollectionWriteData {
+function normalizeWriteData(
+  rawPayload: unknown,
+  existingRecord?: CollectionRecord | null
+): { writeData: CollectionWriteData; oldFileToDelete: string | null } {
   const parsed = payloadSchema.parse(rawPayload);
+
+  let filePath = existingRecord?.file_path ?? null;
+  let fileSizeBytes = existingRecord?.file_size_bytes ?? 0;
+  let oldFileToDelete: string | null = null;
+
+  const isLinkOnlyEbook =
+    parsed.collection_type === 'EBOOK_OA' && parsed.extra_metadata.mode_simpan === 'link_only';
+
+  if (isLinkOnlyEbook || parsed.remove_attachment) {
+    if (filePath) {
+      oldFileToDelete = filePath;
+    }
+    filePath = null;
+    fileSizeBytes = 0;
+  } else if (parsed.source_file_path) {
+    const copied = copyAttachmentToStorage(
+      parsed.source_file_path,
+      parsed.collection_type,
+      parsed.publish_year
+    );
+    if (filePath && filePath !== copied.relativePath) {
+      oldFileToDelete = filePath;
+    }
+    filePath = copied.relativePath;
+    fileSizeBytes = copied.fileSizeBytes;
+  }
+
   return {
-    collection_type: parsed.collection_type,
-    title: parsed.title,
-    author_or_creator: parsed.author_or_creator,
-    publisher: parsed.publisher,
-    publish_year: parsed.publish_year,
-    call_number: parsed.call_number,
-    ddc_code: parsed.ddc_code,
-    subject_or_region: parsed.subject_or_region,
-    physical_desc: parsed.physical_desc,
-    rda_content_type: parsed.rda_content_type,
-    rda_media_type: parsed.rda_media_type,
-    rda_carrier_type: parsed.rda_carrier_type,
-    external_url: parsed.external_url,
-    extra_metadata: JSON.stringify(parsed.extra_metadata),
-    notes: parsed.notes,
+    writeData: {
+      collection_type: parsed.collection_type,
+      title: parsed.title,
+      author_or_creator: parsed.author_or_creator,
+      publisher: parsed.publisher,
+      publish_year: parsed.publish_year,
+      call_number: parsed.call_number,
+      ddc_code: parsed.ddc_code,
+      subject_or_region: parsed.subject_or_region,
+      physical_desc: parsed.physical_desc,
+      rda_content_type: parsed.rda_content_type,
+      rda_media_type: parsed.rda_media_type,
+      rda_carrier_type: parsed.rda_carrier_type,
+      file_path: filePath,
+      file_size_bytes: fileSizeBytes,
+      external_url: parsed.external_url,
+      extra_metadata: JSON.stringify(parsed.extra_metadata),
+      notes: parsed.notes,
+    },
+    oldFileToDelete,
   };
 }
 
@@ -197,7 +235,7 @@ export function handleGetCollectionById(id: number): IpcResponse<CollectionRecor
  */
 export function handleCreateCollection(rawPayload: unknown): IpcResponse<CollectionRecord> {
   try {
-    const writeData = normalizeWriteData(rawPayload);
+    const { writeData } = normalizeWriteData(rawPayload, null);
     const created = createCollection(writeData);
     return {
       success: true,
@@ -221,7 +259,16 @@ export function handleUpdateCollection(
   rawPayload: unknown
 ): IpcResponse<CollectionRecord> {
   try {
-    const writeData = normalizeWriteData(rawPayload);
+    const existing = getCollectionById(id);
+    if (!existing) {
+      return {
+        success: false,
+        data: null,
+        message: 'Data koleksi yang akan diperbarui tidak ditemukan.',
+      };
+    }
+
+    const { writeData, oldFileToDelete } = normalizeWriteData(rawPayload, existing);
     const updated = updateCollection(id, writeData);
     if (!updated) {
       return {
@@ -230,6 +277,11 @@ export function handleUpdateCollection(
         message: 'Data koleksi yang akan diperbarui tidak ditemukan.',
       };
     }
+
+    if (oldFileToDelete) {
+      deleteStorageFile(oldFileToDelete);
+    }
+
     return {
       success: true,
       data: updated,
@@ -245,10 +297,19 @@ export function handleUpdateCollection(
 }
 
 /**
- * Deletes a catalog record by ID.
+ * Deletes a catalog record by ID and cleans up its physical attachment file if present.
  */
 export function handleDeleteCollection(id: number): IpcResponse<boolean> {
   try {
+    const existing = getCollectionById(id);
+    if (!existing) {
+      return {
+        success: false,
+        data: false,
+        message: 'Data koleksi tidak ditemukan.',
+      };
+    }
+
     const deleted = deleteCollection(id);
     if (!deleted) {
       return {
@@ -257,6 +318,11 @@ export function handleDeleteCollection(id: number): IpcResponse<boolean> {
         message: 'Data koleksi tidak ditemukan.',
       };
     }
+
+    if (existing.file_path) {
+      deleteStorageFile(existing.file_path);
+    }
+
     return {
       success: true,
       data: true,

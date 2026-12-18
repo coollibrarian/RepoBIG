@@ -9,7 +9,7 @@ import { Settings } from '@/pages/Settings';
 import type { ReactElement } from 'react';
 import type { NavPageId } from '@/components/layout/Sidebar';
 import type { CatalogFormMode } from '@/pages/CatalogForm';
-import type { CollectionRecord } from '@/types/collection';
+import type { CollectionListFilter, CollectionRecord } from '@/types/collection';
 import type { StorageStats } from '@/types/ipc';
 
 const PAGE_TITLES: Record<NavPageId, string> = {
@@ -26,7 +26,13 @@ const PAGE_TITLES: Record<NavPageId, string> = {
 export function App(): ReactElement {
   const [activePage, setActivePage] = useState<NavPageId>('dashboard');
   const [isReadOnly, setIsReadOnly] = useState(false);
-  const [quickSearch, setQuickSearch] = useState('');
+
+  const [catalogFilter, setCatalogFilter] = useState<CollectionListFilter>({
+    search: '',
+    collectionType: 'ALL',
+    publishYear: null,
+    scale: '',
+  });
 
   const [stats, setStats] = useState<StorageStats | null>(null);
   const [isLoadingStats, setIsLoadingStats] = useState(true);
@@ -58,13 +64,11 @@ export function App(): ReactElement {
     }
   }, []);
 
-  const loadCollections = useCallback(async (searchQuery?: string): Promise<void> => {
+  const loadCollections = useCallback(async (filter: CollectionListFilter): Promise<void> => {
     setIsLoadingRecords(true);
     setRecordsError(null);
     try {
-      const response = await window.repoig.collections.list(
-        searchQuery && searchQuery.trim().length > 0 ? { search: searchQuery.trim() } : undefined
-      );
+      const response = await window.repoig.collections.list(filter);
       if (response.success && response.data) {
         setRecords(response.data);
       } else {
@@ -81,8 +85,11 @@ export function App(): ReactElement {
 
   useEffect(() => {
     void loadStorageStats();
-    void loadCollections();
-  }, [loadStorageStats, loadCollections]);
+  }, [loadStorageStats]);
+
+  useEffect(() => {
+    void loadCollections(catalogFilter);
+  }, [catalogFilter, loadCollections]);
 
   const handleToggleReadOnly = (): void => {
     setIsReadOnly((prev) => {
@@ -102,13 +109,16 @@ export function App(): ReactElement {
     setActivePage(page);
   };
 
+  const handleQuickSearchChange = (value: string): void => {
+    setCatalogFilter((prev) => ({ ...prev, search: value }));
+  };
+
   const handleQuickSearchSubmit = (): void => {
     setActivePage('catalog');
-    void loadCollections(quickSearch);
   };
 
   const handleFormSuccess = (): void => {
-    void loadCollections(quickSearch);
+    void loadCollections(catalogFilter);
     void loadStorageStats();
     setFormMode('create');
     setSelectedRecord(null);
@@ -127,6 +137,16 @@ export function App(): ReactElement {
     setActivePage('create');
   };
 
+  const handleDeleteRecord = async (record: CollectionRecord): Promise<void> => {
+    const response = await window.repoig.collections.delete(record.id);
+    if (response.success) {
+      await loadCollections(catalogFilter);
+      await loadStorageStats();
+    } else {
+      setRecordsError(response.message || 'Gagal menghapus koleksi.');
+    }
+  };
+
   return (
     <div className="flex h-screen overflow-hidden bg-[#F8FAFC] text-[#0F172A]">
       <Sidebar activePage={activePage} isReadOnly={isReadOnly} onNavigate={handleNavigate} />
@@ -140,9 +160,9 @@ export function App(): ReactElement {
                 ? 'Duplikat Koleksi'
                 : PAGE_TITLES[activePage]
           }
-          quickSearch={quickSearch}
+          quickSearch={catalogFilter.search ?? ''}
           isReadOnly={isReadOnly}
-          onQuickSearchChange={setQuickSearch}
+          onQuickSearchChange={handleQuickSearchChange}
           onQuickSearchSubmit={handleQuickSearchSubmit}
           onToggleReadOnly={handleToggleReadOnly}
         />
@@ -169,11 +189,13 @@ export function App(): ReactElement {
               isLoading={isLoadingRecords}
               errorMessage={recordsError}
               isReadOnly={isReadOnly}
-              quickSearch={quickSearch}
-              onRefresh={() => void loadCollections(quickSearch)}
+              filter={catalogFilter}
+              onFilterChange={setCatalogFilter}
+              onRefresh={() => void loadCollections(catalogFilter)}
               onCreateNew={() => handleNavigate('create')}
               onEdit={handleEditRecord}
               onDuplicate={handleDuplicateRecord}
+              onDelete={handleDeleteRecord}
             />
           ) : null}
 

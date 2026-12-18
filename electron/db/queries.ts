@@ -44,6 +44,8 @@ export interface CollectionWriteData {
   rda_content_type: string | null;
   rda_media_type: string | null;
   rda_carrier_type: string | null;
+  file_path: string | null;
+  file_size_bytes: number;
   external_url: string | null;
   extra_metadata: string;
   notes: string | null;
@@ -236,10 +238,12 @@ export function createCollection(data: CollectionWriteData): CollectionRecord {
         rda_content_type,
         rda_media_type,
         rda_carrier_type,
+        file_path,
+        file_size_bytes,
         external_url,
         extra_metadata,
         notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const result = stmt.run(
@@ -255,6 +259,8 @@ export function createCollection(data: CollectionWriteData): CollectionRecord {
       data.rda_content_type,
       data.rda_media_type,
       data.rda_carrier_type,
+      data.file_path,
+      data.file_size_bytes,
       data.external_url,
       data.extra_metadata,
       data.notes
@@ -292,6 +298,8 @@ export function updateCollection(id: number, data: CollectionWriteData): Collect
         rda_content_type = ?,
         rda_media_type = ?,
         rda_carrier_type = ?,
+        file_path = ?,
+        file_size_bytes = ?,
         external_url = ?,
         extra_metadata = ?,
         notes = ?,
@@ -312,6 +320,8 @@ export function updateCollection(id: number, data: CollectionWriteData): Collect
       data.rda_content_type,
       data.rda_media_type,
       data.rda_carrier_type,
+      data.file_path,
+      data.file_size_bytes,
       data.external_url,
       data.extra_metadata,
       data.notes,

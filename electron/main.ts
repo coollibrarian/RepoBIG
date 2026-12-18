@@ -8,7 +8,13 @@ import {
   handleListCollections,
   handleUpdateCollection,
 } from './services/collectionService';
-import { getSettingsInfo, getStorageStats, selectStorageFolder } from './services/storageService';
+import {
+  getSettingsInfo,
+  getStorageStats,
+  openStorageFile,
+  selectAttachmentFile,
+  selectStorageFolder,
+} from './services/storageService';
 import type { CollectionFilterParams } from './db/queries';
 
 let mainWindow: BrowserWindow | null = null;
@@ -86,6 +92,30 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('storage:getSettings', () => {
     return getSettingsInfo();
+  });
+
+  ipcMain.handle('storage:selectFile', async () => {
+    return selectAttachmentFile(mainWindow);
+  });
+
+  ipcMain.handle('storage:openFile', (_event, relativePath: string) => {
+    return openStorageFile(relativePath);
+  });
+
+  ipcMain.handle('storage:openExternalUrl', async (_event, rawUrl: string) => {
+    if (!isSafeExternalUrl(rawUrl)) {
+      return {
+        success: false,
+        data: false,
+        message: 'Tautan URL tidak valid atau tidak menggunakan protokol http/https.',
+      };
+    }
+    await shell.openExternal(rawUrl);
+    return {
+      success: true,
+      data: true,
+      message: 'Tautan dibuka di peramban.',
+    };
   });
 
   ipcMain.handle('collections:list', (_event, filter?: CollectionFilterParams) => {

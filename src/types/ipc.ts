@@ -32,11 +32,26 @@ export interface AppSettingsInfo {
   lastBackupDate: string | null;
 }
 
+export interface SelectedFileInfo {
+  sourcePath: string;
+  fileName: string;
+  fileSizeBytes: number;
+}
+
+export interface OpenedFileData {
+  fileName: string;
+  mimeType: string;
+  bytes: Uint8Array;
+}
+
 export interface RepoIgApi {
   storage: {
     getStats: () => Promise<IpcResponse<StorageStats>>;
     selectFolder: () => Promise<IpcResponse<string>>;
     getSettings: () => Promise<IpcResponse<AppSettingsInfo>>;
+    selectFile: () => Promise<IpcResponse<SelectedFileInfo>>;
+    openFile: (relativePath: string) => Promise<IpcResponse<OpenedFileData>>;
+    openExternalUrl: (url: string) => Promise<IpcResponse<boolean>>;
   };
   collections: {
     list: (filter?: CollectionListFilter) => Promise<IpcResponse<CollectionRecord[]>>;

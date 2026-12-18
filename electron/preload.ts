@@ -5,6 +5,9 @@ const repoigApi = {
     getStats: () => ipcRenderer.invoke('storage:getStats'),
     selectFolder: () => ipcRenderer.invoke('storage:selectFolder'),
     getSettings: () => ipcRenderer.invoke('storage:getSettings'),
+    selectFile: () => ipcRenderer.invoke('storage:selectFile'),
+    openFile: (relativePath: string) => ipcRenderer.invoke('storage:openFile', relativePath),
+    openExternalUrl: (url: string) => ipcRenderer.invoke('storage:openExternalUrl', url),
   },
   collections: {
     list: (filter?: unknown) => ipcRenderer.invoke('collections:list', filter),
