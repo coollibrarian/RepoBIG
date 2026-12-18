@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+
+@layer base {
+  :root {
+    font-family:
+      'Inter',
+      'Segoe UI',
+      system-ui,
+      -apple-system,
+      sans-serif;
+    color: #0f172a;
+    background-color: #f8fafc;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+  }
+}

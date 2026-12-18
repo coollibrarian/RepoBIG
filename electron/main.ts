@@ -1,0 +1,101 @@
+import path from 'path';
+import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { closeDatabase, initDatabase } from './db/database';
+import { getSettingsInfo, getStorageStats, selectStorageFolder } from './services/storageService';
+
+let mainWindow: BrowserWindow | null = null;
+
+/**
+ * Validates whether a URL uses an allowed HTTP/HTTPS protocol before opening externally.
+ */
+function isSafeExternalUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Creates the hardened main application BrowserWindow.
+ */
+function createMainWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1360,
+    height: 820,
+    minWidth: 1100,
+    minHeight: 700,
+    title: 'RepoIG — Repositori Informasi Geospasial PKIG BIG',
+    backgroundColor: '#F8FAFC',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (isSafeExternalUrl(url)) {
+      void shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
+
+  mainWindow.webContents.on('will-navigate', (event, navigationUrl) => {
+    const devServerUrl = process.env.VITE_DEV_SERVER_URL ?? 'http://localhost:5173';
+    const isDevLocal = !app.isPackaged && navigationUrl.startsWith(devServerUrl);
+    const isProdFile = app.isPackaged && navigationUrl.startsWith('file://');
+    if (!isDevLocal && !isProdFile) {
+      event.preventDefault();
+    }
+  });
+
+  if (!app.isPackaged) {
+    const devUrl = process.env.VITE_DEV_SERVER_URL ?? 'http://localhost:5173';
+    void mainWindow.loadURL(devUrl);
+  } else {
+    void mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+  }
+
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+}
+
+/**
+ * Registers all Electron IPC handlers for the renderer process.
+ */
+function registerIpcHandlers(): void {
+  ipcMain.handle('storage:getStats', () => {
+    return getStorageStats();
+  });
+
+  ipcMain.handle('storage:selectFolder', async () => {
+    return selectStorageFolder(mainWindow);
+  });
+
+  ipcMain.handle('storage:getSettings', () => {
+    return getSettingsInfo();
+  });
+}
+
+app.whenReady().then(() => {
+  initDatabase();
+  registerIpcHandlers();
+  createMainWindow();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createMainWindow();
+    }
+  });
+});
+
+app.on('window-all-closed', () => {
+  closeDatabase();
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});
