@@ -10,7 +10,10 @@
     "build": "tsc --noEmit && tsc -p tsconfig.electron.json && vite build",
     "lint": "eslint src electron",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"electron/**/*.ts\"",
-    "rebuild:native": "electron-rebuild -f -w better-sqlite3"
+    "test": "vitest run",
+    "rebuild:native": "electron-rebuild -f -w better-sqlite3",
+    "dist:portable": "npm run build && electron-builder --win zip",
+    "dist:exe": "npm run build && electron-builder --win nsis"
   },
   "keywords": [],
   "author": "",
@@ -45,11 +48,44 @@
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
     "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
+    "vitest": "^5.1.2",
     "wait-on": "^9.5.1"
+  },
+  "build": {
+    "appId": "id.go.big.pkig.repoig",
+    "productName": "RepoIG",
+    "npmRebuild": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": ["x64"]
+        },
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }
