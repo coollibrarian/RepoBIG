@@ -1,0 +1,272 @@
+import { z } from 'zod';
+import {
+  createCollection,
+  deleteCollection,
+  getCollectionById,
+  listCollections,
+  updateCollection,
+} from '../db/queries';
+import type { CollectionFilterParams, CollectionRecord, CollectionWriteData } from '../db/queries';
+import type { IpcResponse } from './storageService';
+
+const optionalNullableString = z
+  .string()
+  .trim()
+  .nullable()
+  .optional()
+  .transform((val) => (val && val.length > 0 ? val : null));
+
+const basePayloadSchema = z.object({
+  title: z.string().trim().min(1, 'Judul koleksi wajib diisi.'),
+  author_or_creator: optionalNullableString,
+  publisher: optionalNullableString,
+  publish_year: z
+    .number()
+    .int()
+    .min(1900, 'Tahun terbit minimal 1900.')
+    .max(2100, 'Tahun terbit maksimal 2100.')
+    .nullable()
+    .optional()
+    .transform((val) => (typeof val === 'number' && !Number.isNaN(val) ? val : null)),
+  call_number: optionalNullableString,
+  ddc_code: optionalNullableString,
+  subject_or_region: optionalNullableString,
+  physical_desc: optionalNullableString,
+  rda_content_type: optionalNullableString,
+  rda_media_type: optionalNullableString,
+  rda_carrier_type: optionalNullableString,
+  external_url: optionalNullableString,
+  notes: optionalNullableString,
+});
+
+const petaExtraSchema = z.object({
+  skala: z.string().trim().min(1, 'Skala peta wajib diisi.'),
+  nlp: z.string().trim().min(1, 'Nomor Lembar Peta (NLP) wajib diisi.'),
+  proyeksi: z.string().trim().optional().default(''),
+  datum: z.string().trim().optional().default(''),
+  koordinat: z.string().trim().optional().default(''),
+  tahun_survei: z.string().trim().optional().default(''),
+});
+
+const seriBigExtraSchema = z.object({
+  nama_seri: z.string().trim().min(1, 'Nama seri terbitan BIG wajib diisi.'),
+  volume_edisi: z.string().trim().optional().default(''),
+  issn: z.string().trim().optional().default(''),
+  unit_penerbit: z.string().trim().optional().default(''),
+});
+
+const karyaStafExtraSchema = z.object({
+  jenjang: z.enum(['S1', 'S2', 'S3']),
+  universitas: z.string().trim().min(1, 'Nama universitas wajib diisi.'),
+  unit_kerja_staf: z.string().trim().optional().default(''),
+});
+
+const ebookOaExtraSchema = z.object({
+  status_akses: z.string().trim().min(1, 'Status akses wajib diisi.'),
+  mode_simpan: z.enum(['lokal', 'link_only']),
+});
+
+const payloadSchema = z.discriminatedUnion('collection_type', [
+  basePayloadSchema.extend({
+    collection_type: z.literal('PETA'),
+    extra_metadata: petaExtraSchema,
+  }),
+  basePayloadSchema.extend({
+    collection_type: z.literal('SERI_BIG'),
+    extra_metadata: seriBigExtraSchema,
+  }),
+  basePayloadSchema.extend({
+    collection_type: z.literal('KARYA_STAF'),
+    extra_metadata: karyaStafExtraSchema,
+  }),
+  basePayloadSchema
+    .extend({
+      collection_type: z.literal('EBOOK_OA'),
+      extra_metadata: ebookOaExtraSchema,
+    })
+    .superRefine((data, ctx) => {
+      if (data.extra_metadata.mode_simpan === 'link_only') {
+        const url = data.external_url ?? '';
+        if (!url) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['external_url'],
+            message: 'Tautan URL sumber wajib diisi pada mode Link-Only.',
+          });
+          return;
+        }
+        try {
+          const parsed = new URL(url);
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['external_url'],
+              message: 'URL harus diawali dengan http:// atau https://.',
+            });
+          }
+        } catch {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['external_url'],
+            message: 'Format URL tidak valid.',
+          });
+        }
+      }
+    }),
+]);
+
+function normalizeWriteData(rawPayload: unknown): CollectionWriteData {
+  const parsed = payloadSchema.parse(rawPayload);
+  return {
+    collection_type: parsed.collection_type,
+    title: parsed.title,
+    author_or_creator: parsed.author_or_creator,
+    publisher: parsed.publisher,
+    publish_year: parsed.publish_year,
+    call_number: parsed.call_number,
+    ddc_code: parsed.ddc_code,
+    subject_or_region: parsed.subject_or_region,
+    physical_desc: parsed.physical_desc,
+    rda_content_type: parsed.rda_content_type,
+    rda_media_type: parsed.rda_media_type,
+    rda_carrier_type: parsed.rda_carrier_type,
+    external_url: parsed.external_url,
+    extra_metadata: JSON.stringify(parsed.extra_metadata),
+    notes: parsed.notes,
+  };
+}
+
+function formatValidationError(error: unknown, fallbackMessage: string): string {
+  if (error instanceof z.ZodError) {
+    return error.issues.map((issue) => issue.message).join(' ');
+  }
+  return error instanceof Error ? error.message : fallbackMessage;
+}
+
+/**
+ * Lists catalog records with optional search and filter parameters.
+ */
+export function handleListCollections(
+  filter?: CollectionFilterParams
+): IpcResponse<CollectionRecord[]> {
+  try {
+    const records = listCollections(filter);
+    return {
+      success: true,
+      data: records,
+      message: 'Daftar koleksi berhasil dimuat.',
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      message: formatValidationError(error, 'Gagal memuat daftar koleksi.'),
+    };
+  }
+}
+
+/**
+ * Fetches a single catalog record by ID.
+ */
+export function handleGetCollectionById(id: number): IpcResponse<CollectionRecord> {
+  try {
+    const record = getCollectionById(id);
+    if (!record) {
+      return {
+        success: false,
+        data: null,
+        message: 'Data koleksi tidak ditemukan.',
+      };
+    }
+    return {
+      success: true,
+      data: record,
+      message: 'Detail koleksi berhasil dimuat.',
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      message: formatValidationError(error, 'Gagal memuat detail koleksi.'),
+    };
+  }
+}
+
+/**
+ * Validates and creates a new catalog record.
+ */
+export function handleCreateCollection(rawPayload: unknown): IpcResponse<CollectionRecord> {
+  try {
+    const writeData = normalizeWriteData(rawPayload);
+    const created = createCollection(writeData);
+    return {
+      success: true,
+      data: created,
+      message: 'Koleksi baru berhasil disimpan.',
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      message: formatValidationError(error, 'Gagal menyimpan koleksi baru.'),
+    };
+  }
+}
+
+/**
+ * Validates and updates an existing catalog record.
+ */
+export function handleUpdateCollection(
+  id: number,
+  rawPayload: unknown
+): IpcResponse<CollectionRecord> {
+  try {
+    const writeData = normalizeWriteData(rawPayload);
+    const updated = updateCollection(id, writeData);
+    if (!updated) {
+      return {
+        success: false,
+        data: null,
+        message: 'Data koleksi yang akan diperbarui tidak ditemukan.',
+      };
+    }
+    return {
+      success: true,
+      data: updated,
+      message: 'Perubahan koleksi berhasil disimpan.',
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      message: formatValidationError(error, 'Gagal memperbarui koleksi.'),
+    };
+  }
+}
+
+/**
+ * Deletes a catalog record by ID.
+ */
+export function handleDeleteCollection(id: number): IpcResponse<boolean> {
+  try {
+    const deleted = deleteCollection(id);
+    if (!deleted) {
+      return {
+        success: false,
+        data: false,
+        message: 'Data koleksi tidak ditemukan.',
+      };
+    }
+    return {
+      success: true,
+      data: true,
+      message: 'Koleksi berhasil dihapus.',
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      message: formatValidationError(error, 'Gagal menghapus koleksi.'),
+    };
+  }
+}

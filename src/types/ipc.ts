@@ -1,3 +1,5 @@
+import type { CollectionInputPayload, CollectionListFilter, CollectionRecord } from './collection';
+
 export type CollectionType = 'PETA' | 'SERI_BIG' | 'KARYA_STAF' | 'EBOOK_OA';
 
 export interface IpcResponse<T> {
@@ -35,6 +37,13 @@ export interface RepoIgApi {
     getStats: () => Promise<IpcResponse<StorageStats>>;
     selectFolder: () => Promise<IpcResponse<string>>;
     getSettings: () => Promise<IpcResponse<AppSettingsInfo>>;
+  };
+  collections: {
+    list: (filter?: CollectionListFilter) => Promise<IpcResponse<CollectionRecord[]>>;
+    getById: (id: number) => Promise<IpcResponse<CollectionRecord>>;
+    create: (payload: CollectionInputPayload) => Promise<IpcResponse<CollectionRecord>>;
+    update: (id: number, payload: CollectionInputPayload) => Promise<IpcResponse<CollectionRecord>>;
+    delete: (id: number) => Promise<IpcResponse<boolean>>;
   };
 }
 

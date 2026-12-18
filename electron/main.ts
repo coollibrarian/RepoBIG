@@ -1,7 +1,15 @@
 import path from 'path';
 import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import { closeDatabase, initDatabase } from './db/database';
+import {
+  handleCreateCollection,
+  handleDeleteCollection,
+  handleGetCollectionById,
+  handleListCollections,
+  handleUpdateCollection,
+} from './services/collectionService';
 import { getSettingsInfo, getStorageStats, selectStorageFolder } from './services/storageService';
+import type { CollectionFilterParams } from './db/queries';
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -78,6 +86,26 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('storage:getSettings', () => {
     return getSettingsInfo();
+  });
+
+  ipcMain.handle('collections:list', (_event, filter?: CollectionFilterParams) => {
+    return handleListCollections(filter);
+  });
+
+  ipcMain.handle('collections:getById', (_event, id: number) => {
+    return handleGetCollectionById(id);
+  });
+
+  ipcMain.handle('collections:create', (_event, payload: unknown) => {
+    return handleCreateCollection(payload);
+  });
+
+  ipcMain.handle('collections:update', (_event, id: number, payload: unknown) => {
+    return handleUpdateCollection(id, payload);
+  });
+
+  ipcMain.handle('collections:delete', (_event, id: number) => {
+    return handleDeleteCollection(id);
   });
 }
 
