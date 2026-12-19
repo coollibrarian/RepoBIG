@@ -243,7 +243,56 @@ export function UserProfileDashboard({
                   Profil {completeness.percent}% Lengkap
                 </Badge>
               </div>
-              <p className="mt-1 text-sm font-semibold text-[#1E293B]">{displayName}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold text-[#1E293B]">
+                <span>{displayName}</span>
+                {profile?.citizenship === 'WNA' ? (
+                  <span
+                    className="inline-flex items-center"
+                    title="Warga Negara Asing (WNA)"
+                    aria-label="Warga Negara Asing"
+                  >
+                    <svg
+                      viewBox="0 0 32 32"
+                      className="h-5 w-5 select-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.18)]"
+                      aria-hidden="true"
+                    >
+                      <defs>
+                        <radialGradient id="dash-wna-ocean" cx="35%" cy="30%" r="70%">
+                          <stop offset="0%" stopColor="#1CA3D8" />
+                          <stop offset="65%" stopColor="#0E6B8A" />
+                          <stop offset="100%" stopColor="#083B52" />
+                        </radialGradient>
+                      </defs>
+                      <circle cx="16" cy="16" r="14" fill="url(#dash-wna-ocean)" />
+                      <path
+                        d="M11 6.5L15 5.2L19 6.2L17 8.4L12.5 8.1Z"
+                        fill="#F1F5F9"
+                        opacity="0.92"
+                      />
+                    </svg>
+                  </span>
+                ) : (
+                  <span
+                    className="inline-flex items-center gap-1.5"
+                    title="Warga Negara Indonesia (WNI)"
+                    aria-label="Warga Negara Indonesia"
+                  >
+                    <svg
+                      viewBox="0 0 24 16"
+                      className="h-4 w-6 rounded-[2px] border border-slate-300/80"
+                      aria-hidden="true"
+                    >
+                      <rect width="24" height="8" fill="#CE1126" />
+                      <rect y="8" width="24" height="8" fill="#FFFFFF" />
+                    </svg>
+                    <img
+                      src={garudaPancasila}
+                      alt="Garuda Pancasila"
+                      className="h-6 w-auto select-none object-contain mix-blend-multiply"
+                    />
+                  </span>
+                )}
+              </p>
               <p className="text-xs text-[#64748B]">
                 {[profile?.unitKerja, profile?.jabatan, profile?.email]
                   .filter(Boolean)
@@ -269,50 +318,32 @@ export function UserProfileDashboard({
             </div>
           </div>
 
-          {/* Right: Garuda Pancasila Emblem + Action Buttons */}
-          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end">
-            <div className="flex items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5">
-              <img
-                src={garudaPancasila}
-                alt="Lambang Negara Garuda Pancasila"
-                className="h-10 w-10 rounded-lg object-contain mix-blend-multiply"
-              />
-              <div className="text-left leading-tight">
-                <div className="text-[10px] font-bold uppercase tracking-wide text-[#0F172A]">
-                  Republik Indonesia
-                </div>
-                <div className="text-[10px] font-medium text-[#64748B]">
-                  Perpustakaan PKIG • BIG
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="primary"
-                onClick={() => setShowBiodataForm(true)}
-                icon={<BiodataCardIcon2D className="h-4 w-4" />}
-              >
-                Lengkapi / Edit Biodata
-              </Button>
+          {/* Right: Action Buttons */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="primary"
+              onClick={() => setShowBiodataForm(true)}
+              icon={<BiodataCardIcon2D className="h-4 w-4" />}
+            >
+              Lengkapi / Edit Biodata
+            </Button>
+            <Button
+              variant="outline"
+              onClick={onOpenChangePassword}
+              icon={<KeyShieldIcon2D className="h-4 w-4" />}
+            >
+              Ubah Sandi
+            </Button>
+            {!isAdminPreview && onSignOut ? (
               <Button
                 variant="outline"
-                onClick={onOpenChangePassword}
-                icon={<KeyShieldIcon2D className="h-4 w-4" />}
+                onClick={() => void onSignOut()}
+                icon={<ExitDoorIcon2D className="h-4 w-4" />}
+                className="border-[#FECACA] text-[#B91C1C] hover:bg-[#FEF2F2]"
               >
-                Ubah Sandi
+                Keluar
               </Button>
-              {!isAdminPreview && onSignOut ? (
-                <Button
-                  variant="outline"
-                  onClick={() => void onSignOut()}
-                  icon={<ExitDoorIcon2D className="h-4 w-4" />}
-                  className="border-[#FECACA] text-[#B91C1C] hover:bg-[#FEF2F2]"
-                >
-                  Keluar
-                </Button>
-              ) : null}
-            </div>
+            ) : null}
           </div>
         </div>
       </Card>
