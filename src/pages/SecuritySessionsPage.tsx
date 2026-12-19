@@ -1,5 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
-import { LogOut, Mail, RefreshCw, Save, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  LogOut,
+  Mail,
+  RefreshCw,
+  RotateCcw,
+  Save,
+  Search,
+  ShieldCheck,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -9,7 +19,9 @@ import { forceRevokeUserSession, listAllProfiles } from '@/services/authService'
 import { cn } from '@/utils/cn';
 import { formatDateTimeId } from '@/utils/formatters';
 import type { ReactElement } from 'react';
-import type { UserProfile } from '@/types/auth';
+import type { UserProfile, UserRole } from '@/types/auth';
+
+const PAGE_SIZE = 25;
 
 const SUPER_ADMIN_EMAIL_KEY = 'repoig_super_admin_contact_email';
 const DEFAULT_SUPER_ADMIN_EMAIL = 'superadmin.pkig@big.go.id';
@@ -22,6 +34,10 @@ export function SecuritySessionsPage(): ReactElement {
   const { profile: currentProfile, isOnline, isSupabaseReady } = useAuth();
 
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [unitFilter, setUnitFilter] = useState('ALL');
+  const [roleFilter, setRoleFilter] = useState<UserRole | 'ALL'>('ALL');
+  const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [revokingUserId, setRevokingUserId] = useState<string | null>(null);
   const [contactEmail, setContactEmail] = useState(() => {
@@ -86,6 +102,54 @@ export function SecuritySessionsPage(): ReactElement {
       setErrorMessage(result.message);
     }
     setRevokingUserId(null);
+  };
+
+  const unitOptions = useMemo(() => {
+    const units = new Set<string>();
+    for (const user of users) {
+      if (user.unitKerja?.trim()) {
+        units.add(user.unitKerja.trim());
+      }
+    }
+    return Array.from(units).sort((a, b) => a.localeCompare(b, 'id'));
+  }, [users]);
+
+  const filteredUsers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return users.filter((item) => {
+      if (roleFilter !== 'ALL' && item.role !== roleFilter) {
+        return false;
+      }
+      if (unitFilter !== 'ALL' && (item.unitKerja || '').trim() !== unitFilter) {
+        return false;
+      }
+      if (!q) {
+        return true;
+      }
+      return (
+        (item.fullName || '').toLowerCase().includes(q) ||
+        (item.email || '').toLowerCase().includes(q) ||
+        (item.unitKerja || '').toLowerCase().includes(q) ||
+        (item.nipUnit || '').toLowerCase().includes(q)
+      );
+    });
+  }, [users, searchQuery, unitFilter, roleFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const pagedUsers = filteredUsers.slice(startIdx, startIdx + PAGE_SIZE);
+  const hasActiveFilter = Boolean(searchQuery.trim() || unitFilter !== 'ALL' || roleFilter !== 'ALL');
+
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, unitFilter, roleFilter]);
+
+  const handleResetFilters = (): void => {
+    setSearchQuery('');
+    setUnitFilter('ALL');
+    setRoleFilter('ALL');
+    setPage(1);
   };
 
   return (
@@ -166,12 +230,75 @@ export function SecuritySessionsPage(): ReactElement {
         </Card>
       ) : null}
 
+      <Card className="p-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
+          <div className="relative md:col-span-5">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Cari nama, email, unit kerja, atau NIP..."
+              className={cn(INPUT_CLASS_NAME, 'pl-9')}
+            />
+          </div>
+
+          <div className="md:col-span-3">
+            <select
+              value={unitFilter}
+              onChange={(event) => setUnitFilter(event.target.value)}
+              className={INPUT_CLASS_NAME}
+              aria-label="Filter Unit Kerja"
+            >
+              <option value="ALL">Semua Unit Kerja</option>
+              {unitOptions.map((unit) => (
+                <option key={unit} value={unit}>
+                  {unit}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-2">
+            <select
+              value={roleFilter}
+              onChange={(event) => setRoleFilter(event.target.value as UserRole | 'ALL')}
+              className={INPUT_CLASS_NAME}
+              aria-label="Filter Role"
+            >
+              <option value="ALL">Semua Role</option>
+              <option value="super_admin">Super Admin</option>
+              <option value="admin">Admin</option>
+              <option value="user">User</option>
+            </select>
+          </div>
+
+          <div className="flex items-center justify-end md:col-span-2">
+            {hasActiveFilter ? (
+              <Button
+                variant="ghost"
+                onClick={handleResetFilters}
+                icon={<RotateCcw className="h-4 w-4" />}
+                className="w-full"
+              >
+                Reset
+              </Button>
+            ) : (
+              <span className="text-xs font-medium text-[#64748B]">
+                {filteredUsers.length.toLocaleString('id-ID')} akun
+              </span>
+            )}
+          </div>
+        </div>
+      </Card>
+
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                 <th className="px-4 py-3">Pengguna</th>
+                <th className="px-4 py-3">Unit / NIP</th>
                 <th className="px-4 py-3">Peran</th>
                 <th className="px-4 py-3">Aktivitas Terakhir</th>
                 <th className="px-4 py-3">Status Sesi</th>
@@ -179,14 +306,18 @@ export function SecuritySessionsPage(): ReactElement {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
-              {users.length === 0 ? (
+              {pagedUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-sm text-[#64748B]">
-                    {isLoading ? 'Memuat status sesi...' : 'Belum ada data akun.'}
+                  <td colSpan={6} className="px-4 py-8 text-center text-sm text-[#64748B]">
+                    {isLoading
+                      ? 'Memuat status sesi...'
+                      : hasActiveFilter
+                        ? 'Tidak ada pengguna yang cocok dengan pencarian/filter.'
+                        : 'Belum ada data akun.'}
                   </td>
                 </tr>
               ) : (
-                users.map((item) => {
+                pagedUsers.map((item) => {
                   const isSelf = item.id === currentProfile?.id;
                   const isRevoked = item.activeSessionToken === 'REVOKED_BY_SUPER_ADMIN';
                   const hasToken = Boolean(item.activeSessionToken) && !isRevoked;
@@ -200,6 +331,12 @@ export function SecuritySessionsPage(): ReactElement {
                           ) : null}
                         </div>
                         <div className="text-xs text-[#64748B]">{item.email}</div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[#475569]">
+                        <div className="font-medium text-[#1E293B]">{item.unitKerja || '-'}</div>
+                        <div className="font-mono text-[11px] text-[#64748B]">
+                          {item.nipUnit || '-'}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <Badge
@@ -250,6 +387,46 @@ export function SecuritySessionsPage(): ReactElement {
             </tbody>
           </table>
         </div>
+
+        {filteredUsers.length > PAGE_SIZE ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-xs text-[#64748B]">
+            <span>
+              Menampilkan{' '}
+              <strong className="text-[#0F172A]">
+                {(startIdx + 1).toLocaleString('id-ID')}–
+                {Math.min(filteredUsers.length, startIdx + pagedUsers.length).toLocaleString(
+                  'id-ID'
+                )}
+              </strong>{' '}
+              dari{' '}
+              <strong className="text-[#0F172A]">
+                {filteredUsers.length.toLocaleString('id-ID')}
+              </strong>{' '}
+              akun
+            </span>
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="outline"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="h-7 px-2.5 text-xs"
+              >
+                Sebelumnya
+              </Button>
+              <span className="px-2 font-mono font-semibold text-[#0F172A]">
+                {safePage} / {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="h-7 px-2.5 text-xs"
+              >
+                Berikutnya
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </Card>
     </div>
   );
