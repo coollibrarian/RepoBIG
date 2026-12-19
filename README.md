@@ -2,7 +2,7 @@
 
 # RepoBIG
 
-**Repositori Informasi Geospasial — Perpustakaan PKIG, Badan Informasi Geospasial (BIG)**
+**Repositori Informasi Geospasial — Perpustakaan BIG, Badan Informasi Geospasial (BIG)**
 
 Aplikasi desktop katalogisasi dan manajemen repositori digital untuk perpustakaan PKIG BIG dengan penyimpanan berkas lokal (SQLite + filesystem), portal pengguna, studio label & PDF, penjelajah klasifikasi DDC, serta manajemen akun dan keamanan.
 
@@ -179,4 +179,4 @@ Perintah ini menjalankan Vite dev server dan proses Electron secara bersamaan.
 
 ## Lisensi
 
-Proyek ini menggunakan lisensi **ISC**. Dikembangkan untuk kebutuhan internal Perpustakaan PKIG — Badan Informasi Geospasial (BIG).
+Proyek ini menggunakan lisensi **ISC**. Dikembangkan untuk kebutuhan internal Perpustakaan BIG — Badan Informasi Geospasial (BIG).
