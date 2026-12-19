@@ -14,6 +14,16 @@ export interface ExportResult {
 }
 
 /**
+ * Neutralizes spreadsheet formula injection (CSV/Excel cells starting with =, +, -, @, tab, or CR).
+ */
+export function sanitizeSpreadsheetCell(value: string): string {
+  if (/^[=+\-@\t\r]/.test(value)) {
+    return `'${value}`;
+  }
+  return value;
+}
+
+/**
  * Safely parses extra_metadata JSON into a flat string-keyed object.
  */
 function parseExtraMetadata(rawJson: string): Record<string, string> {
@@ -41,7 +51,7 @@ export async function exportCatalogData(
 ): Promise<IpcResponse<ExportResult>> {
   try {
     const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    const defaultFileName = `RepoIG_Katalog_${today}.${format}`;
+    const defaultFileName = `RepoBIG_Katalog_${today}.${format}`;
 
     const saveOptions: Electron.SaveDialogOptions = {
       title: `Ekspor Metadata Katalog ke ${format.toUpperCase()}`,
@@ -68,7 +78,7 @@ export async function exportCatalogData(
     const records = listCollections({});
     const rows = records.map((record) => {
       const extra = parseExtraMetadata(record.extra_metadata);
-      return {
+      const rawRow: Record<string, string | number> = {
         ID: record.id,
         Jenis_Koleksi: record.collection_type,
         Judul: record.title,
@@ -104,6 +114,11 @@ export async function exportCatalogData(
         Dibuat_Pada: record.created_at,
         Diperbarui_Pada: record.updated_at,
       };
+      const sanitizedRow: Record<string, string | number> = {};
+      for (const [key, val] of Object.entries(rawRow)) {
+        sanitizedRow[key] = typeof val === 'string' ? sanitizeSpreadsheetCell(val) : val;
+      }
+      return sanitizedRow;
     });
 
     const worksheet = XLSX.utils.json_to_sheet(rows);
@@ -111,7 +126,7 @@ export async function exportCatalogData(
 
     if (format === 'xlsx') {
       const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Katalog RepoIG');
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Katalog RepoBIG');
       XLSX.writeFile(workbook, destPath);
     } else {
       const csvContent = `\uFEFF${XLSX.utils.sheet_to_csv(worksheet)}`;

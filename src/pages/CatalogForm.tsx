@@ -7,11 +7,12 @@ import {
   FileText,
   Paperclip,
   Save,
-  Sparkles,
+  ClipboardCheck,
   Trash2,
-  Wand2,
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
+import { CallNumberIcon2D, DdcPickerIcon2D } from '@/components/brand/FeatureIcons2D';
+import { DdcPickerModal } from '@/components/forms/DdcPickerModal';
 import { EbookOaMetadataFields } from '@/components/forms/EbookOaMetadataFields';
 import { KaryaStafMetadataFields } from '@/components/forms/KaryaStafMetadataFields';
 import { PetaMetadataFields } from '@/components/forms/PetaMetadataFields';
@@ -107,6 +108,8 @@ export function CatalogForm({
   } | null>(null);
   const [pendingFile, setPendingFile] = useState<SelectedFileInfo | null>(null);
   const [removeExistingAttachment, setRemoveExistingAttachment] = useState(false);
+
+  const [isDdcPickerOpen, setIsDdcPickerOpen] = useState(false);
 
   const initialValues = initialRecord
     ? parseRecordToFormValues(initialRecord, mode)
@@ -244,7 +247,7 @@ export function CatalogForm({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h2 className="text-2xl font-semibold text-[#0F172A]">{headingTitle}</h2>
+            <h2 className="text-2xl font-bold text-[#1E1E1E]">{headingTitle}</h2>
             <Badge tone={activeType}>{COLLECTION_TYPE_LABELS[activeType]}</Badge>
             {mode === 'duplicate' ? (
               <Badge tone="warning">
@@ -253,7 +256,7 @@ export function CatalogForm({
               </Badge>
             ) : null}
           </div>
-          <p className="mt-1 text-sm text-[#64748B]">
+          <p className="mt-1 text-sm text-[#4A5568]">
             {mode === 'duplicate'
               ? 'Sesuaikan judul dan Nomor Lembar Peta (NLP) untuk menyimpan sebagai entri baru.'
               : 'Lengkapi metadata bibliografi standar dan ruas khusus sesuai pilar koleksi BIG.'}
@@ -269,10 +272,10 @@ export function CatalogForm({
 
       <form onSubmit={(event) => void handleSubmit(onSubmit)(event)} className="space-y-6">
         <Card className="p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#AEBFD2] pb-4">
             <div>
-              <h3 className="text-lg font-semibold text-[#0F172A]">1. Jenis Koleksi</h3>
-              <p className="text-xs text-[#64748B]">
+              <h3 className="text-lg font-bold text-[#1E1E1E]">1. Jenis Koleksi</h3>
+              <p className="text-xs text-[#5F6B7A]">
                 Pilih pilar koleksi untuk menyesuaikan kolom metadata khusus di bawah.
               </p>
             </div>
@@ -296,7 +299,7 @@ export function CatalogForm({
         </Card>
 
         <Card className="p-6">
-          <h3 className="mb-4 border-b border-[#E2E8F0] pb-3 text-lg font-semibold text-[#0F172A]">
+          <h3 className="mb-4 border-b border-[#AEBFD2] pb-3 text-lg font-bold text-[#1E1E1E]">
             2. Metadata Bibliografi Umum
           </h3>
 
@@ -364,27 +367,48 @@ export function CatalogForm({
             </FormField>
 
             <FormField
-              label="Wilayah / Subjek"
+              label={activeType === 'PETA' ? 'Wilayah / Tajuk Subjek' : 'Tajuk Subjek'}
               htmlFor="subject_or_region"
               error={errors.subject_or_region?.message}
+              hint={
+                activeType === 'PETA'
+                  ? 'Nama wilayah cakupan peta atau tajuk subjek utama.'
+                  : 'Gunakan tanda titik koma (;) jika lebih dari satu tajuk subjek.'
+              }
             >
               <input
                 id="subject_or_region"
                 type="text"
-                placeholder="Contoh: Cibinong, Kabupaten Bogor, Jawa Barat"
+                placeholder={
+                  activeType === 'PETA'
+                    ? 'Contoh: Cibinong, Kabupaten Bogor, Jawa Barat'
+                    : 'Contoh: Sistem Informasi Geografis; Penginderaan Jauh'
+                }
                 className={INPUT_CLASS_NAME}
                 {...register('subject_or_region')}
               />
             </FormField>
 
             <FormField label="Kode DDC" htmlFor="ddc_code" error={errors.ddc_code?.message}>
-              <input
-                id="ddc_code"
-                type="text"
-                placeholder="Contoh: 912"
-                className={cn(INPUT_CLASS_NAME, 'font-mono')}
-                {...register('ddc_code')}
-              />
+              <div className="flex items-center gap-2">
+                <input
+                  id="ddc_code"
+                  type="text"
+                  placeholder="Contoh: 912"
+                  className={cn(INPUT_CLASS_NAME, 'font-mono')}
+                  {...register('ddc_code')}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsDdcPickerOpen(true)}
+                  icon={<DdcPickerIcon2D className="h-4.5 w-4.5" />}
+                  className="shrink-0"
+                  title="Pilih kode klasifikasi DDC dari direktori offline"
+                >
+                  Pilih DDC
+                </Button>
+              </div>
             </FormField>
 
             <FormField
@@ -404,7 +428,7 @@ export function CatalogForm({
                 <Button
                   variant="secondary"
                   onClick={handleGenerateCallNumber}
-                  icon={<Wand2 className="h-4 w-4" />}
+                  icon={<CallNumberIcon2D className="h-4.5 w-4.5" />}
                   className="shrink-0"
                   title="Buat Nomor Panggil otomatis dari DDC, Wilayah/Pengarang, dan Judul"
                 >
@@ -431,9 +455,9 @@ export function CatalogForm({
         </Card>
 
         <Card className="p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
-            <h3 className="text-lg font-semibold text-[#0F172A]">
-              3. Metadata Khusus — {COLLECTION_TYPE_LABELS[activeType]}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#AEBFD2] pb-3">
+            <h3 className="text-lg font-bold text-[#1E1E1E]">
+              3. Metadata Khusus: {COLLECTION_TYPE_LABELS[activeType]}
             </h3>
           </div>
 
@@ -481,10 +505,10 @@ export function CatalogForm({
         </Card>
 
         <Card className="p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#AEBFD2] pb-3">
             <div>
-              <h3 className="text-lg font-semibold text-[#0F172A]">4. Berkas Digital</h3>
-              <p className="text-xs text-[#64748B]">
+              <h3 className="text-lg font-bold text-[#1E1E1E]">4. Berkas Digital</h3>
+              <p className="text-xs text-[#4F5D6B]">
                 Unggah berkas PDF atau gambar peta (JPG, PNG, WebP). Berkas akan disalin rapi ke
                 folder penyimpanan aktif.
               </p>
@@ -502,14 +526,14 @@ export function CatalogForm({
           </div>
 
           {isLinkOnlyEbook ? (
-            <div className="rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-xs text-[#64748B]">
-              Mode simpan <span className="font-semibold text-[#0F172A]">Link-Only</span> aktif.
+            <div className="rounded-md border border-[#AEBFD2] bg-[#D5DFE9] px-4 py-3 text-xs text-[#3B4754]">
+              Mode simpan <span className="font-semibold text-[#1E1E1E]">Link-Only</span> aktif.
               Untuk melampirkan berkas PDF lokal, ubah Mode Simpan menjadi{' '}
-              <span className="font-semibold text-[#0F172A]">Salinan PDF Lokal</span> pada bagian
+              <span className="font-semibold text-[#1E1E1E]">Salinan PDF Lokal</span> pada bagian
               Metadata Khusus di atas.
             </div>
           ) : pendingFile ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 text-sm text-[#15803D]">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#9ED0AC] bg-[#DCEFE2] px-4 py-3 text-sm text-[#1A6B33]">
               <div className="flex items-center gap-2.5">
                 <FileText className="h-4 w-4 shrink-0" />
                 <div>
@@ -529,14 +553,14 @@ export function CatalogForm({
               </Button>
             </div>
           ) : mode === 'edit' && initialRecord?.file_path && !removeExistingAttachment ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#AEBFD2] bg-[#D5DFE9] px-4 py-3 text-sm">
               <div className="flex items-center gap-2.5">
-                <FileText className="h-4 w-4 shrink-0 text-[#1E3A8A]" />
+                <FileText className="h-4 w-4 shrink-0 text-[#0B4F9E]" />
                 <div>
-                  <div className="font-mono text-xs font-medium text-[#0F172A]">
+                  <div className="font-mono text-xs font-medium text-[#1E1E1E]">
                     {initialRecord.file_path}
                   </div>
-                  <div className="font-mono text-xs text-[#64748B]">
+                  <div className="font-mono text-xs text-[#4F5D6B]">
                     {formatBytes(initialRecord.file_size_bytes)}
                   </div>
                 </div>
@@ -551,7 +575,7 @@ export function CatalogForm({
               </Button>
             </div>
           ) : (
-            <div className="rounded-md border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-4 py-5 text-center text-xs text-[#64748B]">
+            <div className="rounded-md border border-dashed border-[#9FB0C4] bg-[#D5DFE9] px-4 py-5 text-center text-xs text-[#4F5D6B]">
               {removeExistingAttachment
                 ? 'Lampiran sebelumnya akan dihapus saat perubahan disimpan.'
                 : 'Belum ada berkas yang dipilih (opsional).'}
@@ -560,10 +584,10 @@ export function CatalogForm({
         </Card>
 
         <Card className="p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#AEBFD2] pb-3">
             <div>
-              <h3 className="text-lg font-semibold text-[#0F172A]">5. Standar RDA &amp; Catatan</h3>
-              <p className="text-xs text-[#64748B]">
+              <h3 className="text-lg font-bold text-[#1E1E1E]">5. Standar RDA &amp; Catatan</h3>
+              <p className="text-xs text-[#5F6B7A]">
                 Ruas Content Type, Media Type, dan Carrier Type sesuai standar RDA.
               </p>
             </div>
@@ -572,7 +596,7 @@ export function CatalogForm({
               <Button
                 variant="secondary"
                 onClick={handleAutoFillPetaRda}
-                icon={<Sparkles className="h-4 w-4" />}
+                icon={<ClipboardCheck className="h-4 w-4" />}
               >
                 Auto-fill RDA Peta
               </Button>
@@ -643,7 +667,7 @@ export function CatalogForm({
           <div
             className={
               submitStatus.type === 'success'
-                ? 'flex items-center gap-2 rounded-md border border-[#BBF7D0] bg-[#F0FDF4] px-4 py-3 text-sm text-[#15803D]'
+                ? 'flex items-center gap-2 rounded-md border border-[#BBE2C6] bg-[#ECF7EF] px-4 py-3 text-sm text-[#1F7A3A]'
                 : 'rounded-md border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#B91C1C]'
             }
           >
@@ -672,6 +696,13 @@ export function CatalogForm({
           </Button>
         </div>
       </form>
+
+      <DdcPickerModal
+        isOpen={isDdcPickerOpen}
+        currentCode={watch('ddc_code') ?? ''}
+        onSelect={(code) => setValue('ddc_code', code, { shouldDirty: true, shouldValidate: true })}
+        onClose={() => setIsDdcPickerOpen(false)}
+      />
     </div>
   );
 }

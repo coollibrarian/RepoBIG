@@ -18,15 +18,15 @@ export function PlaceholderPage({
   return (
     <div className="max-w-[960px] space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold text-[#0F172A]">{title}</h2>
-        <p className="mt-1 text-sm text-[#64748B]">{description}</p>
+        <h2 className="text-2xl font-bold text-[#1E1E1E]">{title}</h2>
+        <p className="mt-1 text-sm text-[#4A5568]">{description}</p>
       </div>
 
       <Card className="p-6">
-        <div className="text-sm font-medium text-[#0F172A]">
+        <div className="text-sm font-semibold text-[#1E1E1E]">
           Modul ini dijadwalkan pada {phaseLabel}.
         </div>
-        <p className="mt-1 text-xs text-[#64748B]">
+        <p className="mt-1 text-xs text-[#5F6B7A]">
           Fondasi navigasi, basis data SQLite, dan monitor penyimpanan pada Phase 1 telah siap.
         </p>
       </Card>

@@ -22,7 +22,7 @@ export function getLabelSecondaryCode(record: CollectionRecord): string {
       return extra.volume_edisi;
     }
     if (record.collection_type === 'KARYA_STAF' && extra.jenjang) {
-      return `${extra.jenjang} — ${extra.universitas ?? ''}`.trim();
+      return `${extra.jenjang}, ${extra.universitas ?? ''}`.trim();
     }
     return record.publish_year ? `Tahun ${record.publish_year}` : '';
   } catch {
@@ -35,7 +35,7 @@ export function getLabelSecondaryCode(record: CollectionRecord): string {
  */
 export function buildQrPayload(record: CollectionRecord): string {
   return [
-    'REPOIG-PKIG-BIG',
+    'REPOBIG-PKIG-BIG',
     `ID:${record.id}`,
     `TYPE:${record.collection_type}`,
     `CALL:${record.call_number ?? '-'}`,
@@ -68,21 +68,21 @@ export function LabelPreviewCard({ record }: LabelPreviewCardProps): ReactElemen
   const secondaryCode = getLabelSecondaryCode(record);
 
   return (
-    <Card className="flex items-center justify-between gap-3 border-dashed border-[#CBD5E1] p-3.5">
+    <Card className="flex items-center justify-between gap-3 border-dashed border-[#9FB0C4] p-3.5">
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-[#1E3A8A]">
+        <div className="text-[10px] font-bold uppercase tracking-wider text-[#0B4F9E]">
           PKIG BIG • {COLLECTION_TYPE_LABELS[record.collection_type]}
         </div>
-        <div className="font-mono text-base font-bold text-[#0F172A]">
+        <div className="font-mono text-base font-bold text-[#1E1E1E]">
           {record.call_number || 'TANPA NO. PANGGIL'}
         </div>
         {secondaryCode ? (
-          <div className="truncate font-mono text-xs text-[#475569]">{secondaryCode}</div>
+          <div className="truncate font-mono text-xs text-[#3B4754]">{secondaryCode}</div>
         ) : null}
-        <div className="line-clamp-2 text-xs text-[#64748B]">{record.title}</div>
+        <div className="line-clamp-2 text-xs text-[#4F5D6B]">{record.title}</div>
       </div>
 
-      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded border border-[#E2E8F0] bg-white p-1">
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded border border-[#AEBFD2] bg-[#EBF0F6] p-1">
         {qrDataUrl ? (
           <img src={qrDataUrl} alt={`QR ${record.title}`} className="h-full w-full" />
         ) : (

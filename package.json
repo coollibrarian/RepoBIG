@@ -1,7 +1,7 @@
 {
   "name": "repo-ig",
-  "version": "1.0.0-dev",
-  "description": "RepoIG — Repositori Informasi Geospasial PKIG BIG",
+  "version": "1.0.0",
+  "description": "RepoBIG — Repositori Informasi Geospasial PKIG BIG",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev:vite": "vite",
@@ -13,6 +13,7 @@
     "test": "vitest run",
     "rebuild:native": "electron-rebuild -f -w better-sqlite3",
     "dist:portable": "npm run build && electron-builder --win zip",
+    "dist:portable:exe": "npm run build && electron-builder --win portable --x64",
     "dist:exe": "npm run build && electron-builder --win nsis"
   },
   "keywords": [],
@@ -21,12 +22,15 @@
   "type": "commonjs",
   "dependencies": {
     "@hookform/resolvers": "^7.0.22",
+    "@supabase/supabase-js": "^2.120.1",
     "adm-zip": "^0.6.1",
     "archiver": "^8.0.0",
     "better-sqlite3": "^13.2.0",
     "clsx": "^2.1.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.94.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -50,16 +54,19 @@
     "electron": "^45.8.1",
     "electron-builder": "^26.18.0",
     "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
     "prettier": "^3.10.3",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.1.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
     "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "wait-on": "^9.5.1"
   },
   "build": {
     "appId": "id.go.big.pkig.repoig",
-    "productName": "RepoIG",
+    "productName": "RepoBIG",
     "npmRebuild": false,
     "directories": {
       "output": "release"
@@ -70,14 +77,14 @@
       "package.json"
     ],
     "win": {
+      "icon": "build/icon.ico",
+      "artifactName": "RepoBIG-${version}-Portable.${ext}",
       "target": [
         {
-          "target": "zip",
-          "arch": ["x64"]
-        },
-        {
-          "target": "nsis",
-          "arch": ["x64"]
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },

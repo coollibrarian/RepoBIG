@@ -10,15 +10,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-[#1E3A8A] text-white hover:bg-[#1E40AF] border border-transparent',
-  secondary: 'bg-[#EFF6FF] text-[#1E3A8A] hover:bg-[#DBEAFE] border border-transparent',
-  outline: 'bg-white text-[#0F172A] hover:bg-[#F8FAFC] border border-[#E2E8F0]',
-  ghost: 'bg-transparent text-[#475569] hover:bg-[#F1F5F9] border border-transparent',
-  danger: 'bg-[#B91C1C] text-white hover:bg-[#991B1B] border border-transparent',
+  primary: 'bg-[#0B4F9E] text-[#F1F5F9] hover:bg-[#094080] border border-transparent',
+  secondary: 'bg-[#D0E2F7] text-[#0B4F9E] hover:bg-[#BFD7F3] border border-[#96B8E2]',
+  outline: 'bg-[#E9EFF6] text-[#1E1E1E] hover:bg-[#DCE5F0] border border-[#9FB0C4]',
+  ghost: 'bg-transparent text-[#334155] hover:bg-[#CFD9E5] border border-transparent',
+  danger: 'bg-[#B91C1C] text-[#F8FAFC] hover:bg-[#991B1B] border border-transparent',
 };
 
 /**
- * Institutional button primitive with consistent 36px height and 150ms transition.
+ * Institutional button primitive with comfortable 38px height, high-contrast labels, and 150ms transition.
  */
 export function Button({
   variant = 'primary',
@@ -32,7 +32,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        'inline-flex h-9 items-center justify-center gap-2 rounded-md px-3.5 text-sm font-medium transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#1E3A8A] focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex h-9.5 cursor-pointer items-center justify-center gap-2 rounded-md px-3.5 text-sm font-medium transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#0B4F9E] focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50',
         VARIANT_CLASSES[variant],
         className
       )}

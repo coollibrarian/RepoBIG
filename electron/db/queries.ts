@@ -183,9 +183,9 @@ export function listCollections(filter: CollectionFilterParams = {}): Collection
       const escaped = filter.search.trim().replace(/[%_\\]/g, '\\$&');
       const likeTerm = `%${escaped}%`;
       clauses.push(
-        "(title LIKE ? ESCAPE '\\' OR COALESCE(author_or_creator, '') LIKE ? ESCAPE '\\' OR COALESCE(publisher, '') LIKE ? ESCAPE '\\' OR COALESCE(subject_or_region, '') LIKE ? ESCAPE '\\' OR COALESCE(call_number, '') LIKE ? ESCAPE '\\' OR extra_metadata LIKE ? ESCAPE '\\')"
+        "(title LIKE ? ESCAPE '\\' OR COALESCE(author_or_creator, '') LIKE ? ESCAPE '\\' OR COALESCE(publisher, '') LIKE ? ESCAPE '\\' OR COALESCE(subject_or_region, '') LIKE ? ESCAPE '\\' OR COALESCE(call_number, '') LIKE ? ESCAPE '\\' OR COALESCE(ddc_code, '') LIKE ? ESCAPE '\\' OR extra_metadata LIKE ? ESCAPE '\\')"
       );
-      params.push(likeTerm, likeTerm, likeTerm, likeTerm, likeTerm, likeTerm);
+      params.push(likeTerm, likeTerm, likeTerm, likeTerm, likeTerm, likeTerm, likeTerm);
     }
 
     const whereClause = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';

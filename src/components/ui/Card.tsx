@@ -7,11 +7,11 @@ export interface CardProps {
 }
 
 /**
- * Clean surface card with subtle border and light shadow.
+ * Muted cool-slate institutional surface card without pure white glare.
  */
 export function Card({ children, className }: CardProps): ReactElement {
   return (
-    <div className={cn('rounded-lg border border-[#E2E8F0] bg-white shadow-xs', className)}>
+    <div className={cn('rounded-lg border border-[#AEBFD2] bg-[#E4EBF2] shadow-xs', className)}>
       {children}
     </div>
   );

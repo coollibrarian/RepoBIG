@@ -8,8 +8,8 @@
       system-ui,
       -apple-system,
       sans-serif;
-    color: #0f172a;
-    background-color: #f8fafc;
+    color: #1e1e1e;
+    background-color: #cfd8e3;
   }
 
   code,
@@ -17,4 +17,53 @@
   .font-mono {
     font-family: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
   }
+}
+
+@keyframes big-orbit-cw {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes big-orbit-ccw {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes big-gentle-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.animate-big-orbit-cw {
+  animation: big-orbit-cw 22s linear infinite;
+}
+
+.animate-big-orbit-ccw {
+  animation: big-orbit-ccw 30s linear infinite;
+}
+
+.animate-big-float {
+  animation: big-gentle-float 3.2s ease-in-out infinite;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

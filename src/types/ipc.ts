@@ -44,6 +44,14 @@ export interface OpenedFileData {
   bytes: Uint8Array;
 }
 
+export interface ProfilePhotoData {
+  relativePath: string;
+  fileName: string;
+  fileSizeBytes: number;
+  mimeType: string;
+  dataUrl: string;
+}
+
 export interface BackupResult {
   filePath: string;
   lastBackupDate: string;
@@ -62,7 +70,68 @@ export interface ExportResult {
   format: ExportFormat;
 }
 
+export type SessionRole = 'super_admin' | 'admin' | 'user' | 'guest';
+
+export interface MaintenanceReport {
+  integrityResult: string;
+  isHealthy: boolean;
+  dbPath: string;
+  dbSizeBytes: number;
+  walSizeBytes: number;
+  snapshotExists: boolean;
+  snapshotSizeBytes: number;
+  storageRootPath: string;
+  storageRootExists: boolean;
+  collectionsCount: number;
+  auditLogsCount: number;
+  checkedAt: string;
+}
+
+export interface SessionContextPayload {
+  role: SessionRole;
+  actorEmail: string;
+  actorName: string;
+  accessToken?: string;
+}
+
+export interface AuditLogInput {
+  action: string;
+  target?: string;
+  details?: string;
+  actorEmail?: string;
+  actorRole?: string;
+}
+
+export interface AuditLogRecord {
+  id: number;
+  actor_email: string;
+  actor_role: string;
+  action: string;
+  target: string;
+  details: string;
+  created_at: string;
+}
+
 export interface RepoIgApi {
+  auth: {
+    setSessionContext: (context: SessionContextPayload) => Promise<IpcResponse<boolean>>;
+  };
+  audit: {
+    record: (input: AuditLogInput) => Promise<IpcResponse<boolean>>;
+    list: (search?: string, limit?: number) => Promise<IpcResponse<AuditLogRecord[]>>;
+    exportCsv: (search?: string) => Promise<IpcResponse<{ filePath: string; rowCount: number }>>;
+  };
+  maintenance: {
+    checkIntegrity: () => Promise<IpcResponse<MaintenanceReport>>;
+  };
+  credentials: {
+    save: (email: string, password: string) => Promise<IpcResponse<boolean>>;
+    get: (email: string) => Promise<IpcResponse<string | null>>;
+    remove: (email: string) => Promise<IpcResponse<boolean>>;
+  };
+  system: {
+    copyText: (text: string) => Promise<IpcResponse<boolean>>;
+  };
   storage: {
     getStats: () => Promise<IpcResponse<StorageStats>>;
     selectFolder: () => Promise<IpcResponse<string>>;
@@ -84,6 +153,17 @@ export interface RepoIgApi {
   };
   export: {
     data: (format: ExportFormat) => Promise<IpcResponse<ExportResult>>;
+  };
+  profile: {
+    getPhoto: (userId: string) => Promise<IpcResponse<ProfilePhotoData | null>>;
+    uploadPhoto: (userId: string) => Promise<IpcResponse<ProfilePhotoData>>;
+    deletePhoto: (userId: string) => Promise<IpcResponse<boolean>>;
+  };
+  windowControl: {
+    minimize: () => Promise<IpcResponse<boolean>>;
+    toggleMaximize: () => Promise<IpcResponse<boolean>>;
+    close: () => Promise<IpcResponse<boolean>>;
+    isMaximized: () => Promise<IpcResponse<boolean>>;
   };
 }
 

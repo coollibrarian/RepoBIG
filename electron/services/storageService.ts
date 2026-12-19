@@ -48,8 +48,19 @@ export interface OpenedFileData {
   bytes: Uint8Array;
 }
 
+export interface ProfilePhotoData {
+  relativePath: string;
+  fileName: string;
+  fileSizeBytes: number;
+  mimeType: string;
+  dataUrl: string;
+}
+
 const STORAGE_WARNING_THRESHOLD = 80;
 export const ALLOWED_FILE_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp'] as const;
+export const ALLOWED_PROFILE_PHOTO_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'] as const;
+export const PROFILE_PHOTO_FOLDER = 'profile_photos';
+export const PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
 const MIME_TYPE_MAP: Record<string, string> = {
   '.pdf': 'application/pdf',
@@ -139,7 +150,7 @@ export async function selectStorageFolder(
   try {
     const currentPath = getStorageRootPath();
     const dialogOptions: Electron.OpenDialogOptions = {
-      title: 'Pilih Folder Lokasi Penyimpanan Koleksi RepoIG',
+      title: 'Pilih Folder Lokasi Penyimpanan Koleksi RepoBIG',
       defaultPath: fs.existsSync(currentPath) ? currentPath : undefined,
       properties: ['openDirectory', 'createDirectory'],
       buttonLabel: 'Pilih Folder Ini',
@@ -401,6 +412,309 @@ export function openStorageFile(relativePath: string): IpcResponse<OpenedFileDat
     return {
       success: false,
       data: null,
+      message,
+    };
+  }
+}
+
+/**
+ * Sanitizes a user ID so it can safely be used as a filename prefix.
+ */
+export function sanitizeUserKey(userId: string): string {
+  const cleaned = userId
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 64);
+  return cleaned.length > 0 ? cleaned : 'user';
+}
+
+/**
+ * Ensures the local profile_photos folder exists inside storage_root_path and returns its absolute path.
+ */
+export function ensureProfilePhotoDirectory(): string {
+  const storageRoot = path.resolve(getStorageRootPath());
+  const photoDir = path.join(storageRoot, PROFILE_PHOTO_FOLDER);
+  fs.mkdirSync(photoDir, { recursive: true });
+  return photoDir;
+}
+
+function isUserPhotoFileName(fileName: string, safeKey: string): boolean {
+  const ext = path.extname(fileName).toLowerCase();
+  if (!ALLOWED_PROFILE_PHOTO_EXTENSIONS.includes(ext as (typeof ALLOWED_PROFILE_PHOTO_EXTENSIONS)[number])) {
+    return false;
+  }
+  const stem = path.basename(fileName, path.extname(fileName));
+  return stem === safeKey || stem.startsWith(`${safeKey}_`);
+}
+
+function findUserProfilePhotoFiles(photoDir: string, safeKey: string): string[] {
+  if (!fs.existsSync(photoDir)) {
+    return [];
+  }
+  return fs
+    .readdirSync(photoDir)
+    .filter((entry) => isUserPhotoFileName(entry, safeKey))
+    .map((entry) => {
+      const fullPath = path.join(photoDir, entry);
+      let mtimeMs = 0;
+      try {
+        mtimeMs = fs.statSync(fullPath).mtimeMs;
+      } catch {
+        mtimeMs = 0;
+      }
+      return { entry, mtimeMs };
+    })
+    .sort((a, b) => b.mtimeMs - a.mtimeMs)
+    .map((item) => item.entry);
+}
+
+/**
+ * Deletes every previous profile photo file for a given user except the file to keep.
+ */
+export function removeOldUserProfilePhotos(
+  photoDir: string,
+  safeKey: string,
+  keepFileName?: string
+): number {
+  let deletedCount = 0;
+  const existing = findUserProfilePhotoFiles(photoDir, safeKey);
+  for (const fileName of existing) {
+    if (keepFileName && fileName === keepFileName) {
+      continue;
+    }
+    const targetPath = path.join(photoDir, fileName);
+    try {
+      if (fs.existsSync(targetPath)) {
+        fs.unlinkSync(targetPath);
+        deletedCount += 1;
+      }
+    } catch {
+      // Ignore cleanup error for locked or already-removed file
+    }
+  }
+  return deletedCount;
+}
+
+function buildProfilePhotoData(fileName: string, fullPath: string): ProfilePhotoData {
+  const ext = path.extname(fileName).toLowerCase();
+  const mimeType = MIME_TYPE_MAP[ext] ?? 'image/jpeg';
+  const buffer = fs.readFileSync(fullPath);
+  const relativePath = path.posix.join(PROFILE_PHOTO_FOLDER, fileName);
+  return {
+    relativePath,
+    fileName,
+    fileSizeBytes: buffer.byteLength,
+    mimeType,
+    dataUrl: `data:${mimeType};base64,${buffer.toString('base64')}`,
+  };
+}
+
+/**
+ * Saves a profile photo from a local source path into profile_photos/ and
+ * automatically deletes any previous local photo belonging to the same user.
+ */
+export function saveProfilePhotoFromPath(
+  sourcePath: string,
+  userId: string
+): IpcResponse<ProfilePhotoData> {
+  try {
+    if (!userId || userId.trim().length === 0) {
+      return {
+        success: false,
+        data: null,
+        message: 'ID pengguna tidak valid.',
+      };
+    }
+
+    if (!fs.existsSync(sourcePath)) {
+      return {
+        success: false,
+        data: null,
+        message: 'Berkas foto tidak ditemukan.',
+      };
+    }
+
+    const ext = path.extname(sourcePath).toLowerCase();
+    if (!ALLOWED_PROFILE_PHOTO_EXTENSIONS.includes(ext as (typeof ALLOWED_PROFILE_PHOTO_EXTENSIONS)[number])) {
+      return {
+        success: false,
+        data: null,
+        message: 'Format foto tidak didukung. Gunakan JPG, JPEG, PNG, atau WebP.',
+      };
+    }
+
+    const stat = fs.statSync(sourcePath);
+    if (stat.size <= 0) {
+      return {
+        success: false,
+        data: null,
+        message: 'Berkas foto kosong atau rusak.',
+      };
+    }
+    if (stat.size > PROFILE_PHOTO_MAX_BYTES) {
+      return {
+        success: false,
+        data: null,
+        message: 'Ukuran foto melebihi batas maksimal 5 MB. Silakan pilih foto yang lebih kecil.',
+      };
+    }
+
+    const safeKey = sanitizeUserKey(userId);
+    const photoDir = ensureProfilePhotoDirectory();
+
+    const stamp = `${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+    const finalName = `${safeKey}_${stamp}${ext}`;
+    const destPath = path.join(photoDir, finalName);
+
+    fs.copyFileSync(sourcePath, destPath);
+    removeOldUserProfilePhotos(photoDir, safeKey, finalName);
+
+    const data = buildProfilePhotoData(finalName, destPath);
+    return {
+      success: true,
+      data,
+      message: 'Foto profil berhasil diperbarui. Foto lama otomatis dihapus dari penyimpanan lokal.',
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Gagal menyimpan foto profil.';
+    return {
+      success: false,
+      data: null,
+      message,
+    };
+  }
+}
+
+/**
+ * Opens a Windows file dialog to pick a profile photo (JPG/PNG/WebP, max 5 MB),
+ * stores it locally in profile_photos/, and removes any previous photo for the user.
+ */
+export async function uploadProfilePhoto(
+  parentWindow: BrowserWindow | null,
+  userId: string
+): Promise<IpcResponse<ProfilePhotoData>> {
+  try {
+    if (!userId || userId.trim().length === 0) {
+      return {
+        success: false,
+        data: null,
+        message: 'ID pengguna tidak valid.',
+      };
+    }
+
+    const dialogOptions: Electron.OpenDialogOptions = {
+      title: 'Pilih Foto Profil (Maks. 5 MB)',
+      properties: ['openFile'],
+      filters: [
+        {
+          name: 'Gambar Profil (JPG, PNG, WebP)',
+          extensions: ['jpg', 'jpeg', 'png', 'webp'],
+        },
+      ],
+    };
+
+    const result = parentWindow
+      ? await dialog.showOpenDialog(parentWindow, dialogOptions)
+      : await dialog.showOpenDialog(dialogOptions);
+
+    if (result.canceled || result.filePaths.length === 0) {
+      return {
+        success: false,
+        data: null,
+        message: 'Pemilihan foto dibatalkan.',
+      };
+    }
+
+    return saveProfilePhotoFromPath(result.filePaths[0], userId);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Gagal mengunggah foto profil.';
+    return {
+      success: false,
+      data: null,
+      message,
+    };
+  }
+}
+
+/**
+ * Loads the latest local profile photo for a given user from profile_photos/.
+ */
+export function getProfilePhoto(userId: string): IpcResponse<ProfilePhotoData | null> {
+  try {
+    if (!userId || userId.trim().length === 0) {
+      return {
+        success: true,
+        data: null,
+        message: 'Belum ada foto profil.',
+      };
+    }
+
+    const safeKey = sanitizeUserKey(userId);
+    const photoDir = ensureProfilePhotoDirectory();
+    const files = findUserProfilePhotoFiles(photoDir, safeKey);
+
+    if (files.length === 0) {
+      return {
+        success: true,
+        data: null,
+        message: 'Belum ada foto profil.',
+      };
+    }
+
+    const latestFileName = files[0];
+    const resolvedPath = resolveSafeStorageFile(path.posix.join(PROFILE_PHOTO_FOLDER, latestFileName));
+    if (!fs.existsSync(resolvedPath)) {
+      return {
+        success: true,
+        data: null,
+        message: 'Belum ada foto profil.',
+      };
+    }
+
+    return {
+      success: true,
+      data: buildProfilePhotoData(latestFileName, resolvedPath),
+      message: 'Foto profil berhasil dimuat.',
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Gagal memuat foto profil.';
+    return {
+      success: false,
+      data: null,
+      message,
+    };
+  }
+}
+
+/**
+ * Deletes all local profile photo files belonging to a given user.
+ */
+export function deleteProfilePhoto(userId: string): IpcResponse<boolean> {
+  try {
+    if (!userId || userId.trim().length === 0) {
+      return {
+        success: false,
+        data: false,
+        message: 'ID pengguna tidak valid.',
+      };
+    }
+
+    const safeKey = sanitizeUserKey(userId);
+    const photoDir = ensureProfilePhotoDirectory();
+    removeOldUserProfilePhotos(photoDir, safeKey);
+
+    return {
+      success: true,
+      data: true,
+      message: 'Foto profil berhasil dihapus dari penyimpanan lokal.',
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Gagal menghapus foto profil.';
+    return {
+      success: false,
+      data: false,
       message,
     };
   }

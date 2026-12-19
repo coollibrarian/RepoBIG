@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -44,12 +45,12 @@ export async function createFullBackup(
   parentWindow: BrowserWindow | null
 ): Promise<IpcResponse<BackupResult>> {
   const now = new Date();
-  const defaultFileName = `RepoIG_Backup_${formatBackupTimestamp(now)}.zip`;
+  const defaultFileName = `RepoBIG_Backup_${formatBackupTimestamp(now)}.zip`;
   const tempDbPath = path.join(os.tmpdir(), `repoig_backup_${Date.now()}.db`);
 
   try {
     const saveOptions: Electron.SaveDialogOptions = {
-      title: 'Simpan Full Backup RepoIG (.zip)',
+      title: 'Simpan Full Backup RepoBIG (.zip)',
       defaultPath: defaultFileName,
       filters: [{ name: 'Arsip ZIP Backup', extensions: ['zip'] }],
       buttonLabel: 'Simpan Backup',
@@ -71,7 +72,20 @@ export async function createFullBackup(
     const db = getDatabase();
     await db.backup(tempDbPath);
 
+    const dbBytes = fs.readFileSync(tempDbPath);
+    const dbSha256 = crypto.createHash('sha256').update(dbBytes).digest('hex');
+
     const storageRootPath = getStorageRootPath();
+    const manifestJson = JSON.stringify(
+      {
+        app: 'RepoBIG',
+        version: '1.0',
+        createdAt: now.toISOString(),
+        dbSha256,
+      },
+      null,
+      2
+    );
 
     await new Promise<void>((resolve, reject) => {
       const output = fs.createWriteStream(destZipPath);
@@ -83,6 +97,7 @@ export async function createFullBackup(
 
       archive.pipe(output);
       archive.file(tempDbPath, { name: 'repoig.db' });
+      archive.append(manifestJson, { name: 'manifest.json' });
 
       if (fs.existsSync(storageRootPath)) {
         archive.directory(storageRootPath, 'RepoIG_Files');
@@ -132,7 +147,7 @@ export async function restoreFullBackup(
 
   try {
     const openOptions: Electron.OpenDialogOptions = {
-      title: 'Pilih File Backup RepoIG (.zip) untuk Restore',
+      title: 'Pilih File Backup RepoBIG (.zip) untuk Restore',
       properties: ['openFile'],
       filters: [{ name: 'Arsip ZIP Backup', extensions: ['zip'] }],
       buttonLabel: 'Pilih & Restore',
@@ -174,6 +189,33 @@ export async function restoreFullBackup(
       }
     }
 
+    const dbBytes = dbEntry.getData();
+    const manifestEntry = entries.find((entry) => entry.entryName === 'manifest.json');
+    if (manifestEntry && !manifestEntry.isDirectory) {
+      try {
+        const manifest = JSON.parse(manifestEntry.getData().toString('utf8')) as {
+          dbSha256?: unknown;
+        };
+        if (typeof manifest.dbSha256 === 'string' && manifest.dbSha256.length > 0) {
+          const actualSha256 = crypto.createHash('sha256').update(dbBytes).digest('hex');
+          if (actualSha256 !== manifest.dbSha256) {
+            return {
+              success: false,
+              data: null,
+              message:
+                'Integritas file backup gagal (checksum SHA-256 tidak cocok). Arsip mungkin rusak atau telah diubah.',
+            };
+          }
+        }
+      } catch {
+        return {
+          success: false,
+          data: null,
+          message: 'File manifest.json pada arsip backup tidak valid atau rusak.',
+        };
+      }
+    }
+
     const currentStorageRoot = getStorageRootPath();
     if (!fs.existsSync(currentStorageRoot)) {
       fs.mkdirSync(currentStorageRoot, { recursive: true });
@@ -195,7 +237,7 @@ export async function restoreFullBackup(
       }
     }
 
-    fs.writeFileSync(dbPath, dbEntry.getData());
+    fs.writeFileSync(dbPath, dbBytes);
 
     // Restore digital files into currentStorageRoot
     let restoredFilesCount = 0;

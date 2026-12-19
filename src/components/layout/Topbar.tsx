@@ -1,57 +1,83 @@
-import { Eye, Lock, Search } from 'lucide-react';
+import { Eye, Wifi, WifiOff } from 'lucide-react';
+import logoBig from '@/assets/branding/logo-big.png';
+import logoLibBig from '@/assets/branding/logo-lib-big.jpg';
 import { Button } from '@/components/ui/Button';
+import { cn } from '@/utils/cn';
 import type { ReactElement } from 'react';
 
 export interface TopbarProps {
   title: string;
-  quickSearch: string;
-  isReadOnly: boolean;
-  onQuickSearchChange: (value: string) => void;
-  onQuickSearchSubmit: () => void;
-  onToggleReadOnly: () => void;
+  isOnline: boolean;
+  onToggleMobileSidebar: () => void;
+  onPreviewUserView: () => void;
 }
 
 /**
- * 56px top application bar with active page title, quick search, and Read-Only toggle.
+ * Clean 64px top application bar for Admin mode without hamburger clutter or password button,
+ * keeping Perpustakaan BIG logo cleanly positioned on the right side of the header.
  */
 export function Topbar({
   title,
-  quickSearch,
-  isReadOnly,
-  onQuickSearchChange,
-  onQuickSearchSubmit,
-  onToggleReadOnly,
+  isOnline,
+  onToggleMobileSidebar,
+  onPreviewUserView,
 }: TopbarProps): ReactElement {
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#E2E8F0] bg-white px-6">
-      <h1 className="text-lg font-semibold text-[#0F172A]">{title}</h1>
-
-      <div className="flex items-center gap-3">
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            onQuickSearchSubmit();
-          }}
-          className="relative w-72"
+    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#AEBFD2] bg-[#DAE2EC] px-4 sm:px-6">
+      <div className="flex min-w-0 items-center gap-3">
+        {/* On narrow viewports where sidebar is hidden off-canvas, clicking the logo opens the sidebar */}
+        <button
+          type="button"
+          onClick={onToggleMobileSidebar}
+          className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#AEBFD2] bg-[#E4EBF2] p-1 md:hidden"
+          title="Buka / Tutup Menu Samping"
+          aria-label="Buka atau tutup menu samping"
         >
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-          <input
-            type="search"
-            value={quickSearch}
-            onChange={(event) => onQuickSearchChange(event.target.value)}
-            placeholder="Cari judul, NLP, wilayah..."
-            className="h-9 w-full rounded-md border border-[#E2E8F0] bg-white pl-9 pr-3 text-sm text-[#0F172A] placeholder-[#64748B] focus:border-[#1E3A8A] focus:outline-none focus:ring-1 focus:ring-[#1E3A8A]"
+          <img
+            src={logoBig}
+            alt="Logo Badan Informasi Geospasial"
+            className="h-full w-full object-contain"
           />
-        </form>
+        </button>
+
+        <h1 className="truncate text-base font-bold text-[#1E1E1E] sm:text-lg">{title}</h1>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <span
+          className={cn(
+            'hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold xl:inline-flex',
+            isOnline
+              ? 'border-[#9ED0AC] bg-[#DCEFE2] text-[#1A6B33]'
+              : 'border-[#E6BD74] bg-[#F7EBD3] text-[#834E08]'
+          )}
+        >
+          {isOnline ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
+          {isOnline ? 'Online' : 'Offline'}
+        </span>
 
         <Button
-          variant={isReadOnly ? 'secondary' : 'outline'}
-          onClick={onToggleReadOnly}
-          icon={isReadOnly ? <Lock className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          title="Alihkan antara Mode Admin dan Mode Baca (Read-Only)"
+          variant="secondary"
+          onClick={onPreviewUserView}
+          icon={<Eye className="h-4 w-4" />}
+          title="Lihat tampilan untuk pembaca / staf umum"
+          className="px-2.5 sm:px-3.5"
         >
-          {isReadOnly ? 'Mode Baca Aktif' : 'Mode Baca'}
+          <span className="hidden lg:inline">Tampilan Pembaca</span>
+          <span className="lg:hidden">Pembaca</span>
         </Button>
+
+        {/* Perpustakaan BIG Logo positioned on the right side of the header */}
+        <div
+          className="hidden shrink-0 items-center gap-2 rounded-lg border border-[#AEBFD2] bg-[#E4EBF2] p-1 sm:flex"
+          title="Perpustakaan BIG"
+        >
+          <img
+            src={logoLibBig}
+            alt="Logo Perpustakaan BIG"
+            className="h-8 w-8 object-contain mix-blend-multiply"
+          />
+        </div>
       </div>
     </header>
   );

@@ -42,31 +42,85 @@ const basePayloadSchema = z.object({
   notes: optionalNullableString,
 });
 
+const optionalStringField = z.string().trim().optional().default('');
+
+const commonAdminExtraShape = {
+  bahasa: optionalStringField,
+  tanggal_inventaris: optionalStringField,
+  nomor_induk: optionalStringField,
+  sumber_perolehan: optionalStringField,
+};
+
 const petaExtraSchema = z.object({
+  ...commonAdminExtraShape,
   skala: z.string().trim().min(1, 'Skala peta wajib diisi.'),
   nlp: z.string().trim().min(1, 'Nomor Lembar Peta (NLP) wajib diisi.'),
-  proyeksi: z.string().trim().optional().default(''),
-  datum: z.string().trim().optional().default(''),
-  koordinat: z.string().trim().optional().default(''),
-  tahun_survei: z.string().trim().optional().default(''),
+  proyeksi: optionalStringField,
+  datum: optionalStringField,
+  koordinat: optionalStringField,
+  tahun_survei: optionalStringField,
+  bentuk_peta: optionalStringField,
+  jenis_peta: optionalStringField,
+  edisi_peta: optionalStringField,
+  sistem_koordinat: optionalStringField,
+  kode_epsg: optionalStringField,
+  wilayah_cakupan: optionalStringField,
+  ukuran_lembar: optionalStringField,
+  nomor_rak_laci: optionalStringField,
+  format_file_digital: optionalStringField,
+  resolusi_dpi: optionalStringField,
+  lisensi_distribusi: optionalStringField,
 });
 
 const seriBigExtraSchema = z.object({
+  ...commonAdminExtraShape,
   nama_seri: z.string().trim().min(1, 'Nama seri terbitan BIG wajib diisi.'),
-  volume_edisi: z.string().trim().optional().default(''),
-  issn: z.string().trim().optional().default(''),
-  unit_penerbit: z.string().trim().optional().default(''),
+  volume_edisi: optionalStringField,
+  issn: optionalStringField,
+  unit_penerbit: optionalStringField,
+  isbn: optionalStringField,
+  jenis_terbitan: optionalStringField,
+  editor_atau_tim_penyusun: optionalStringField,
+  nomor_seri_atau_laporan: optionalStringField,
+  frekuensi_terbit: optionalStringField,
+  status_ketersediaan: optionalStringField,
+  lokasi_rak: optionalStringField,
+  jumlah_eksemplar: optionalStringField,
+  status_akses: optionalStringField,
+  doi_atau_url_resmi: optionalStringField,
+  abstrak_atau_ringkasan: optionalStringField,
 });
 
 const karyaStafExtraSchema = z.object({
+  ...commonAdminExtraShape,
   jenjang: z.enum(['S1', 'S2', 'S3']),
   universitas: z.string().trim().min(1, 'Nama universitas wajib diisi.'),
-  unit_kerja_staf: z.string().trim().optional().default(''),
+  unit_kerja_staf: optionalStringField,
+  nip_penulis: optionalStringField,
+  program_studi: optionalStringField,
+  fakultas: optionalStringField,
+  jenis_karya: optionalStringField,
+  pembimbing: optionalStringField,
+  abstrak: optionalStringField,
+  kata_kunci: optionalStringField,
+  doi_atau_url_kampus: optionalStringField,
+  status_akses_karya: optionalStringField,
+  tanggal_akhir_embargo: optionalStringField,
 });
 
 const ebookOaExtraSchema = z.object({
+  ...commonAdminExtraShape,
   status_akses: z.string().trim().min(1, 'Status akses wajib diisi.'),
   mode_simpan: z.enum(['lokal', 'link_only']),
+  isbn_atau_eisbn: optionalStringField,
+  doi: optionalStringField,
+  lisensi_oa: optionalStringField,
+  platform_sumber: optionalStringField,
+  format_file: optionalStringField,
+  edisi: optionalStringField,
+  jumlah_halaman: optionalStringField,
+  tanggal_akses_terakhir: optionalStringField,
+  sinopsis: optionalStringField,
 });
 
 const payloadSchema = z.discriminatedUnion('collection_type', [

@@ -91,16 +91,16 @@ export function BuiltInViewerModal({
       aria-modal="true"
       aria-label={record.title}
     >
-      <div className="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg border border-[#E2E8F0] bg-white shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3">
+      <div className="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg border border-[#AEBFD2] bg-[#E4EBF2] shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#AEBFD2] bg-[#DAE2EC] px-5 py-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <Badge tone={record.collection_type}>
                 {COLLECTION_TYPE_LABELS[record.collection_type]}
               </Badge>
-              <span className="truncate text-sm font-semibold text-[#0F172A]">{record.title}</span>
+              <span className="truncate text-sm font-bold text-[#1E1E1E]">{record.title}</span>
             </div>
-            <div className="mt-0.5 truncate font-mono text-xs text-[#64748B]">
+            <div className="mt-0.5 truncate font-mono text-xs text-[#5F6B7A]">
               {fileName || record.file_path} • {formatBytes(record.file_size_bytes)}
             </div>
           </div>
@@ -116,7 +116,7 @@ export function BuiltInViewerModal({
                 >
                   Perkecil
                 </Button>
-                <span className="w-12 text-center font-mono text-xs font-medium text-[#0F172A]">
+                <span className="w-12 text-center font-mono text-xs font-medium text-[#1E1E1E]">
                   {zoomPercent}%
                 </span>
                 <Button
@@ -149,9 +149,9 @@ export function BuiltInViewerModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto bg-[#F1F5F9] p-4">
+        <div className="flex-1 overflow-auto bg-[#CFD8E3] p-4">
           {isLoading ? (
-            <div className="flex h-full items-center justify-center text-sm text-[#64748B]">
+            <div className="flex h-full items-center justify-center text-sm text-[#4F5D6B]">
               Memuat berkas digital...
             </div>
           ) : errorMessage ? (
@@ -164,7 +164,7 @@ export function BuiltInViewerModal({
             <iframe
               src={objectUrl}
               title={record.title}
-              className="h-full w-full rounded-md border border-[#E2E8F0] bg-white"
+              className="h-full w-full rounded-md border border-[#AEBFD2] bg-[#EBF0F6]"
             />
           ) : objectUrl && isImage ? (
             <div className="flex min-h-full items-center justify-center">
@@ -172,7 +172,7 @@ export function BuiltInViewerModal({
                 src={objectUrl}
                 alt={record.title}
                 style={{ width: `${zoomPercent}%`, maxWidth: 'none' }}
-                className="rounded border border-[#E2E8F0] bg-white shadow-xs transition-all duration-150"
+                className="rounded border border-[#AEBFD2] bg-[#EBF0F6] shadow-xs transition-all duration-150"
               />
             </div>
           ) : null}
