@@ -141,6 +141,7 @@ export function BookCover3D({
   }, [record.file_path, targetWidth]);
 
   const isLarge = size === 'lg';
+  const isMap = record.collection_type === 'PETA';
   const ContainerTag = onClick ? 'button' : 'div';
 
   return (
@@ -160,75 +161,144 @@ export function BookCover3D({
         </span>
       ) : null}
 
-      <div
-        className={cn(
-          flat
-            ? 'relative rounded-lg border border-slate-200 bg-white shadow-md'
-            : 'book-3d relative rounded-r-[4px] rounded-l-[2px] border border-slate-300/80 bg-white',
-          isLarge
-            ? flat
-              ? 'h-[372px] w-[264px]'
-              : 'book-3d-lg book-3d-shadow-lg h-[360px] w-[256px]'
-            : 'book-3d-shadow h-[78px] w-[56px]'
-        )}
-      >
-        {/* Front cover */}
+      {isMap ? (
+        /* Folded Map (Peta Lipat) 3-panel landscape mockup in catalog; flat 2D frame on inspect */
         <div
           className={cn(
-            'relative h-full w-full overflow-hidden bg-white',
-            flat ? 'rounded-lg' : 'rounded-r-[3px] rounded-l-[2px]'
+            'relative overflow-hidden bg-white',
+            flat
+              ? 'rounded-lg border border-slate-200 shadow-md'
+              : 'map-folded-sheet',
+            isLarge ? 'h-[268px] w-[360px] max-w-full' : 'h-[58px] w-[82px]'
           )}
         >
           {coverUrl ? (
             <img
               src={coverUrl}
-              alt={`Sampul ${record.title}`}
-              className="h-full w-full object-cover object-top"
+              alt={`Pratinjau peta ${record.title}`}
+              className="h-full w-full object-cover object-center"
               draggable={false}
             />
           ) : (
             <div
               className={cn(
-                'flex h-full w-full flex-col justify-between bg-gradient-to-br p-2 text-left text-white',
-                PILLAR_GRADIENT[record.collection_type],
-                isLarge && 'p-5'
+                'relative flex h-full w-full flex-col justify-between bg-gradient-to-br text-left text-white',
+                PILLAR_GRADIENT.PETA,
+                isLarge ? 'p-5' : 'p-1.5'
               )}
             >
-              <div className="flex items-center justify-between">
+              {/* Subtle cartographic coordinate grid */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-20"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(to right, #e0f2fe 1px, transparent 1px), linear-gradient(to bottom, #e0f2fe 1px, transparent 1px)',
+                  backgroundSize: isLarge ? '36px 36px' : '16px 16px',
+                }}
+              />
+              <div className="relative z-10 flex items-center justify-between">
                 <PillarFallbackIcon
-                  type={record.collection_type}
-                  className={isLarge ? 'h-6 w-6 opacity-90' : 'h-3 w-3 opacity-90'}
+                  type="PETA"
+                  className={isLarge ? 'h-6 w-6 opacity-95' : 'h-3 w-3 opacity-95'}
                 />
                 {isLarge ? (
                   <span className="rounded bg-white/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
-                    {COLLECTION_TYPE_LABELS[record.collection_type]}
+                    {COLLECTION_TYPE_LABELS.PETA}
                   </span>
                 ) : null}
               </div>
-
-              <div>
+              <div className="relative z-10">
                 <div
                   className={cn(
                     'font-bold leading-snug text-white',
-                    isLarge ? 'line-clamp-5 text-base' : 'line-clamp-3 text-[6.5px]'
+                    isLarge ? 'line-clamp-3 text-base' : 'line-clamp-2 text-[6.5px]'
                   )}
                 >
                   {record.title}
                 </div>
                 {isLarge && record.publish_year ? (
-                  <div className="mt-2 font-mono text-xs text-blue-100">{record.publish_year}</div>
+                  <div className="mt-1 font-mono text-xs text-sky-100">{record.publish_year}</div>
                 ) : null}
               </div>
             </div>
           )}
 
-          {/* Subtle book spine crease overlay (3D mode only) */}
-          {!flat ? <div className="book-3d-spine" /> : null}
+          {/* 3-panel vertical fold creases (catalog table only) */}
+          {!flat ? <div className="map-fold-creases" /> : null}
         </div>
+      ) : (
+        /* 3D Book Mockup for SERI_BIG, KARYA_STAF, and EBOOK_OA (flat 2D on inspect) */
+        <div
+          className={cn(
+            flat
+              ? 'relative rounded-lg border border-slate-200 bg-white shadow-md'
+              : 'book-3d relative rounded-r-[4px] rounded-l-[2px] border border-slate-300/80 bg-white',
+            isLarge
+              ? flat
+                ? 'h-[372px] w-[264px]'
+                : 'book-3d-lg book-3d-shadow-lg h-[360px] w-[256px]'
+              : 'book-3d-shadow h-[78px] w-[56px]'
+          )}
+        >
+          {/* Front cover */}
+          <div
+            className={cn(
+              'relative h-full w-full overflow-hidden bg-white',
+              flat ? 'rounded-lg' : 'rounded-r-[3px] rounded-l-[2px]'
+            )}
+          >
+            {coverUrl ? (
+              <img
+                src={coverUrl}
+                alt={`Sampul ${record.title}`}
+                className="h-full w-full object-cover object-top"
+                draggable={false}
+              />
+            ) : (
+              <div
+                className={cn(
+                  'flex h-full w-full flex-col justify-between bg-gradient-to-br p-2 text-left text-white',
+                  PILLAR_GRADIENT[record.collection_type],
+                  isLarge && 'p-5'
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <PillarFallbackIcon
+                    type={record.collection_type}
+                    className={isLarge ? 'h-6 w-6 opacity-90' : 'h-3 w-3 opacity-90'}
+                  />
+                  {isLarge ? (
+                    <span className="rounded bg-white/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
+                      {COLLECTION_TYPE_LABELS[record.collection_type]}
+                    </span>
+                  ) : null}
+                </div>
 
-        {/* Right page stack edge (3D mode only) */}
-        {!flat ? <div className="book-3d-pages" /> : null}
-      </div>
+                <div>
+                  <div
+                    className={cn(
+                      'font-bold leading-snug text-white',
+                      isLarge ? 'line-clamp-5 text-base' : 'line-clamp-3 text-[6.5px]'
+                    )}
+                  >
+                    {record.title}
+                  </div>
+                  {isLarge && record.publish_year ? (
+                    <div className="mt-2 font-mono text-xs text-blue-100">{record.publish_year}</div>
+                  ) : null}
+                </div>
+              </div>
+            )}
+
+            {/* Subtle book spine crease overlay (3D mode only) */}
+            {!flat ? <div className="book-3d-spine" /> : null}
+          </div>
+
+          {/* Right page stack edge (3D mode only) */}
+          {!flat ? <div className="book-3d-pages" /> : null}
+        </div>
+      )}
     </ContainerTag>
   );
 }
