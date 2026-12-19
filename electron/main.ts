@@ -14,6 +14,7 @@ import {
   handleDeleteCollection,
   handleGetCollectionById,
   handleListCollections,
+  handleListCollectionsPaged,
   handleUpdateCollection,
 } from './services/collectionService';
 import { exportCatalogData } from './services/exportService';
@@ -30,10 +31,12 @@ import {
 import type { SessionRole } from './services/sessionGuardService';
 import {
   deleteProfilePhoto,
+  getCoverThumbnail,
   getProfilePhoto,
   getSettingsInfo,
   getStorageStats,
   openStorageFile,
+  saveCoverThumbnail,
   selectAttachmentFile,
   selectStorageFolder,
   uploadProfilePhoto,
@@ -426,6 +429,14 @@ function registerIpcHandlers(): void {
     return openStorageFile(relativePath);
   });
 
+  ipcMain.handle('storage:getCoverThumbnail', (_event, relativePath: string) => {
+    return getCoverThumbnail(relativePath);
+  });
+
+  ipcMain.handle('storage:saveCoverThumbnail', (_event, relativePath: string, dataUrl: string) => {
+    return saveCoverThumbnail(relativePath, dataUrl);
+  });
+
   ipcMain.handle('storage:openExternalUrl', async (_event, rawUrl: string) => {
     if (!isSafeExternalUrl(rawUrl)) {
       return {
@@ -444,6 +455,10 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('collections:list', (_event, filter?: CollectionFilterParams) => {
     return handleListCollections(filter);
+  });
+
+  ipcMain.handle('collections:listPaged', (_event, filter?: CollectionFilterParams) => {
+    return handleListCollectionsPaged(filter);
   });
 
   ipcMain.handle('collections:getById', (_event, id: number) => {

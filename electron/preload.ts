@@ -26,10 +26,15 @@ const repoigApi = {
     getSettings: () => ipcRenderer.invoke('storage:getSettings'),
     selectFile: () => ipcRenderer.invoke('storage:selectFile'),
     openFile: (relativePath: string) => ipcRenderer.invoke('storage:openFile', relativePath),
+    getCoverThumbnail: (relativePath: string) =>
+      ipcRenderer.invoke('storage:getCoverThumbnail', relativePath),
+    saveCoverThumbnail: (relativePath: string, dataUrl: string) =>
+      ipcRenderer.invoke('storage:saveCoverThumbnail', relativePath, dataUrl),
     openExternalUrl: (url: string) => ipcRenderer.invoke('storage:openExternalUrl', url),
   },
   collections: {
     list: (filter?: unknown) => ipcRenderer.invoke('collections:list', filter),
+    listPaged: (filter?: unknown) => ipcRenderer.invoke('collections:listPaged', filter),
     getById: (id: number) => ipcRenderer.invoke('collections:getById', id),
     create: (payload: unknown) => ipcRenderer.invoke('collections:create', payload),
     update: (id: number, payload: unknown) => ipcRenderer.invoke('collections:update', id, payload),

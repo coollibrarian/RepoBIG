@@ -172,6 +172,18 @@ function UserDirectorySection({
   onRequestResetPassword,
   onRequestDelete,
 }: UserDirectorySectionProps): ReactElement {
+  const PAGE_SIZE = 25;
+  const [page, setPage] = useState(1);
+  const totalPages = Math.max(1, Math.ceil(users.length / PAGE_SIZE));
+
+  useEffect(() => {
+    setPage((prev) => Math.min(prev, totalPages));
+  }, [totalPages]);
+
+  const safePage = Math.max(1, Math.min(page, totalPages));
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const pagedUsers = users.slice(startIdx, startIdx + PAGE_SIZE);
+
   return (
     <Card className="overflow-hidden p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#AEBFD2] pb-3">
@@ -208,7 +220,7 @@ function UserDirectorySection({
                 </td>
               </tr>
             ) : (
-              users.map((item) => {
+              pagedUsers.map((item) => {
                 const isSelf = item.id === currentUserId;
                 const isUpdating = updatingUserId === item.id;
                 void seenProfilesMap;
@@ -307,6 +319,44 @@ function UserDirectorySection({
           </tbody>
         </table>
       </div>
+
+      {users.length > PAGE_SIZE ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#AEBFD2] pt-3 text-xs text-[#4F5D6B]">
+          <span>
+            Menampilkan{' '}
+            <span className="font-semibold text-[#1E1E1E]">
+              {(startIdx + 1).toLocaleString('id-ID')}–
+              {Math.min(users.length, startIdx + pagedUsers.length).toLocaleString('id-ID')}
+            </span>{' '}
+            dari{' '}
+            <span className="font-semibold text-[#1E1E1E]">
+              {users.length.toLocaleString('id-ID')}
+            </span>{' '}
+            akun
+          </span>
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="outline"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="h-7 px-2.5 text-xs"
+            >
+              Sebelumnya
+            </Button>
+            <span className="px-2 font-mono font-semibold text-[#1E1E1E]">
+              {safePage} / {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="h-7 px-2.5 text-xs"
+            >
+              Berikutnya
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </Card>
   );
 }

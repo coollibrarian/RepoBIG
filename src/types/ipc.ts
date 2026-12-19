@@ -1,4 +1,9 @@
-import type { CollectionInputPayload, CollectionListFilter, CollectionRecord } from './collection';
+import type {
+  CollectionInputPayload,
+  CollectionListFilter,
+  CollectionRecord,
+  PaginatedCollectionsResult,
+} from './collection';
 
 export type CollectionType = 'PETA' | 'SERI_BIG' | 'KARYA_STAF' | 'EBOOK_OA';
 
@@ -138,10 +143,15 @@ export interface RepoIgApi {
     getSettings: () => Promise<IpcResponse<AppSettingsInfo>>;
     selectFile: () => Promise<IpcResponse<SelectedFileInfo>>;
     openFile: (relativePath: string) => Promise<IpcResponse<OpenedFileData>>;
+    getCoverThumbnail: (relativePath: string) => Promise<IpcResponse<string | null>>;
+    saveCoverThumbnail: (relativePath: string, dataUrl: string) => Promise<IpcResponse<boolean>>;
     openExternalUrl: (url: string) => Promise<IpcResponse<boolean>>;
   };
   collections: {
     list: (filter?: CollectionListFilter) => Promise<IpcResponse<CollectionRecord[]>>;
+    listPaged: (
+      filter?: CollectionListFilter
+    ) => Promise<IpcResponse<PaginatedCollectionsResult>>;
     getById: (id: number) => Promise<IpcResponse<CollectionRecord>>;
     create: (payload: CollectionInputPayload) => Promise<IpcResponse<CollectionRecord>>;
     update: (id: number, payload: CollectionInputPayload) => Promise<IpcResponse<CollectionRecord>>;

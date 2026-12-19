@@ -24,7 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import logoBig from '@/assets/branding/logo-big.png';
-import logoLibBig from '@/assets/branding/logo-lib-big.jpg';
+import appIcon from '@/assets/branding/app-icon.png';
 import { IndonesiaRegionFields } from '@/components/forms/IndonesiaRegionFields';
 import { InstitutionalAccentStrip } from '@/components/brand/GeospatialElements2D';
 import { Badge } from '@/components/ui/Badge';
@@ -453,11 +453,11 @@ export function LoginPage(): ReactElement {
               {/* Header with Large Perpustakaan BIG logo on left & BIG logo on right */}
               <header className="flex items-center justify-between gap-4 border-b border-[#AEBFD2] pb-5">
                 <div className="flex items-center gap-3.5">
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-[#AEBFD2] bg-[#EBF0F6] p-1.5 shadow-xs">
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl">
                     <img
-                      src={logoLibBig}
-                      alt="Logo Perpustakaan Badan Informasi Geospasial"
-                      className="h-full w-full object-contain mix-blend-multiply"
+                      src={appIcon}
+                      alt="Logo RepoBIG"
+                      className="h-full w-full object-contain drop-shadow-sm"
                     />
                   </div>
                   <div>
@@ -1423,11 +1423,11 @@ export function LoginPage(): ReactElement {
 
             {/* Large Perpustakaan BIG Emblem in center */}
             <div className="my-8 flex flex-col items-center justify-center">
-              <div className="relative flex h-44 w-44 items-center justify-center rounded-2xl border-2 border-[#3884D8]/50 bg-[#E4EBF2] p-3 shadow-md">
+              <div className="relative flex h-44 w-44 items-center justify-center rounded-3xl p-2 drop-shadow-xl">
                 <img
-                  src={logoLibBig}
-                  alt="Logo Perpustakaan BIG"
-                  className="h-full w-full object-contain mix-blend-multiply"
+                  src={appIcon}
+                  alt="Logo RepoBIG"
+                  className="h-full w-full object-contain"
                 />
               </div>
               <div className="mt-3 text-xs font-semibold tracking-wide text-[#F5A623]">

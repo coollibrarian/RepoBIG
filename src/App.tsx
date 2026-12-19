@@ -93,6 +93,8 @@ export function App(): ReactElement {
     collectionType: 'ALL',
     publishYear: null,
     scale: '',
+    page: 1,
+    pageSize: 25,
   });
 
   const [stats, setStats] = useState<StorageStats | null>(null);
@@ -100,6 +102,10 @@ export function App(): ReactElement {
   const [statsError, setStatsError] = useState<string | null>(null);
 
   const [records, setRecords] = useState<CollectionRecord[]>([]);
+  const [totalRecordsCount, setTotalRecordsCount] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const [totalPages, setTotalPages] = useState(1);
   const [allRecords, setAllRecords] = useState<CollectionRecord[]>([]);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [isLoadingUsers, setIsLoadingUsers] = useState(false);
@@ -135,9 +141,17 @@ export function App(): ReactElement {
     setIsLoadingRecords(true);
     setRecordsError(null);
     try {
-      const response = await window.repoig.collections.list(filter);
+      const response = await window.repoig.collections.listPaged({
+        ...filter,
+        page: filter.page ?? 1,
+        pageSize: filter.pageSize ?? 25,
+      });
       if (response.success && response.data) {
-        setRecords(response.data);
+        setRecords(response.data.items);
+        setTotalRecordsCount(response.data.totalCount);
+        setCurrentPage(response.data.page);
+        setPageSize(response.data.pageSize);
+        setTotalPages(response.data.totalPages);
       } else {
         setRecordsError(response.message || 'Gagal memuat daftar koleksi.');
       }
@@ -152,7 +166,8 @@ export function App(): ReactElement {
 
   const loadAllCollections = useCallback(async (): Promise<void> => {
     try {
-      const response = await window.repoig.collections.list({});
+      // Cap secondary dashboard preview query at 200 latest items to prevent OOM at 100K scale
+      const response = await window.repoig.collections.list({ page: 1, pageSize: 200 });
       if (response.success && response.data) {
         setAllRecords(response.data);
       }
@@ -298,6 +313,10 @@ export function App(): ReactElement {
         <UserPortal
           records={records}
           allRecords={allRecords}
+          totalCount={totalRecordsCount}
+          page={currentPage}
+          pageSize={pageSize}
+          totalPages={totalPages}
           isLoading={isLoadingRecords}
           errorMessage={recordsError}
           filter={catalogFilter}
@@ -407,6 +426,10 @@ export function App(): ReactElement {
           {activePage === 'catalog' ? (
             <CatalogList
               records={records}
+              totalCount={totalRecordsCount}
+              page={currentPage}
+              pageSize={pageSize}
+              totalPages={totalPages}
               isLoading={isLoadingRecords}
               errorMessage={recordsError}
               isReadOnly={false}

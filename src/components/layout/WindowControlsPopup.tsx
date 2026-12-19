@@ -10,10 +10,28 @@ import type { ReactElement } from 'react';
 export function WindowControlsPopup(): ReactElement | null {
   const [isVisible, setIsVisible] = useState(false);
   const [isMaximized, setIsMaximized] = useState(true);
+  const [isViewerOpen, setIsViewerOpen] = useState<boolean>(
+    () => typeof document !== 'undefined' && document.body.dataset.viewerOpen === 'true'
+  );
   const hideTimerRef = useRef<number | null>(null);
 
   const hasWindowControl =
     typeof window !== 'undefined' && Boolean(window.repoig?.windowControl);
+
+  useEffect(() => {
+    const handleViewerToggle = (event: Event): void => {
+      const customEvent = event as CustomEvent<boolean>;
+      const open = Boolean(customEvent.detail);
+      setIsViewerOpen(open);
+      if (open) {
+        setIsVisible(false);
+      }
+    };
+    window.addEventListener('repoig:viewer-toggle', handleViewerToggle);
+    return () => {
+      window.removeEventListener('repoig:viewer-toggle', handleViewerToggle);
+    };
+  }, []);
 
   useEffect(() => {
     if (!hasWindowControl) {
@@ -38,7 +56,7 @@ export function WindowControlsPopup(): ReactElement | null {
     };
   }, []);
 
-  if (!hasWindowControl) {
+  if (!hasWindowControl || isViewerOpen) {
     return null;
   }
 

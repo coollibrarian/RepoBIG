@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import logoBig from '@/assets/branding/logo-big.png';
-import logoLibBig from '@/assets/branding/logo-lib-big.jpg';
+import appIcon from '@/assets/branding/app-icon.png';
 import { InstitutionalAccentStrip } from '@/components/brand/GeospatialElements2D';
 import type { ReactElement } from 'react';
 import type { UserRole } from '@/types/auth';
@@ -78,13 +78,11 @@ export function LoginTransitionScreen({
       {/* Top header */}
       <header className="relative z-10 flex items-center justify-between px-8 py-5">
         <div className="flex items-center gap-3">
-          <div className="rounded-lg border border-[#3884D8]/40 bg-[#E4EBF2] p-1.5 shadow-sm">
-            <img
-              src={logoLibBig}
-              alt="Logo Perpustakaan BIG"
-              className="h-9 w-9 object-contain mix-blend-multiply"
-            />
-          </div>
+          <img
+            src={appIcon}
+            alt="Logo RepoBIG"
+            className="h-10 w-10 rounded-xl object-contain shadow-sm"
+          />
           <div>
             <div className="text-base font-bold tracking-tight text-[#F1F5F9]">RepoBIG</div>
             <div className="text-[11px] text-[#BFD6F2]">Perpustakaan PKIG BIG</div>
@@ -152,12 +150,12 @@ export function LoginTransitionScreen({
             />
           </svg>
 
-          {/* Large Perpustakaan BIG Logo */}
-          <div className="animate-big-float relative flex h-40 w-40 items-center justify-center rounded-2xl border-2 border-[#3884D8]/60 bg-[#E4EBF2] p-3 shadow-lg">
+          {/* RepoBIG App Logo */}
+          <div className="animate-big-float relative flex h-40 w-40 items-center justify-center rounded-3xl p-2 drop-shadow-2xl">
             <img
-              src={logoLibBig}
-              alt="Logo Perpustakaan Badan Informasi Geospasial"
-              className="h-full w-full object-contain mix-blend-multiply"
+              src={appIcon}
+              alt="Logo RepoBIG"
+              className="h-full w-full object-contain"
             />
           </div>
         </div>

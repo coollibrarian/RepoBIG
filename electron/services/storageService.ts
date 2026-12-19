@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { dialog } from 'electron';
@@ -60,6 +61,8 @@ const STORAGE_WARNING_THRESHOLD = 80;
 export const ALLOWED_FILE_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.webp'] as const;
 export const ALLOWED_PROFILE_PHOTO_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'] as const;
 export const PROFILE_PHOTO_FOLDER = 'profile_photos';
+export const THUMBNAIL_CACHE_FOLDER = '.thumbnails';
+export const THUMBNAIL_MAX_BYTES = 350 * 1024; // 350 KB per cached cover thumbnail
 export const PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
 const MIME_TYPE_MAP: Record<string, string> = {
@@ -685,6 +688,65 @@ export function getProfilePhoto(userId: string): IpcResponse<ProfilePhotoData | 
       data: null,
       message,
     };
+  }
+}
+
+function getThumbnailFilePath(relativePath: string): string {
+  const storageRoot = path.resolve(getStorageRootPath());
+  const thumbDir = path.join(storageRoot, THUMBNAIL_CACHE_FOLDER);
+  const hash = crypto.createHash('sha256').update(relativePath.replace(/\\/g, '/')).digest('hex');
+  return path.join(thumbDir, `${hash}.jpg`);
+}
+
+/**
+ * Reads a persistently cached cover thumbnail JPEG from <storage_root_path>/.thumbnails/.
+ * Returns null if not yet cached.
+ */
+export function getCoverThumbnail(relativePath: string): IpcResponse<string | null> {
+  try {
+    if (!relativePath || relativePath.trim().length === 0) {
+      return { success: true, data: null, message: 'Path kosong.' };
+    }
+    const thumbPath = getThumbnailFilePath(relativePath);
+    if (!fs.existsSync(thumbPath)) {
+      return { success: true, data: null, message: 'Thumbnail belum tersedia.' };
+    }
+    const buffer = fs.readFileSync(thumbPath);
+    if (buffer.byteLength === 0) {
+      return { success: true, data: null, message: 'Thumbnail kosong.' };
+    }
+    return {
+      success: true,
+      data: `data:image/jpeg;base64,${buffer.toString('base64')}`,
+      message: 'Thumbnail berhasil dimuat dari cache disk.',
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Gagal memuat thumbnail.';
+    return { success: false, data: null, message };
+  }
+}
+
+/**
+ * Persists a compact cover thumbnail JPEG data URL under <storage_root_path>/.thumbnails/.
+ */
+export function saveCoverThumbnail(relativePath: string, dataUrl: string): IpcResponse<boolean> {
+  try {
+    if (!relativePath || !dataUrl.startsWith('data:image/jpeg;base64,')) {
+      return { success: false, data: false, message: 'Format thumbnail tidak valid.' };
+    }
+    const base64 = dataUrl.slice('data:image/jpeg;base64,'.length);
+    const buffer = Buffer.from(base64, 'base64');
+    if (buffer.byteLength === 0 || buffer.byteLength > THUMBNAIL_MAX_BYTES) {
+      return { success: false, data: false, message: 'Ukuran thumbnail melebihi batas.' };
+    }
+    const storageRoot = path.resolve(getStorageRootPath());
+    const thumbDir = path.join(storageRoot, THUMBNAIL_CACHE_FOLDER);
+    fs.mkdirSync(thumbDir, { recursive: true });
+    fs.writeFileSync(getThumbnailFilePath(relativePath), buffer);
+    return { success: true, data: true, message: 'Thumbnail disimpan ke cache disk.' };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Gagal menyimpan thumbnail.';
+    return { success: false, data: false, message };
   }
 }
 

@@ -56,7 +56,10 @@ export function AuditLogPage(): ReactElement {
   }, []);
 
   useEffect(() => {
-    void loadLogs(search);
+    const timer = window.setTimeout(() => {
+      void loadLogs(search);
+    }, 250);
+    return () => window.clearTimeout(timer);
   }, [loadLogs, search]);
 
   const handleExportCsv = async (): Promise<void> => {

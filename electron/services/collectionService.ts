@@ -4,10 +4,16 @@ import {
   deleteCollection,
   getCollectionById,
   listCollections,
+  listCollectionsPaged,
   updateCollection,
 } from '../db/queries';
 import { copyAttachmentToStorage, deleteStorageFile } from './storageService';
-import type { CollectionFilterParams, CollectionRecord, CollectionWriteData } from '../db/queries';
+import type {
+  CollectionFilterParams,
+  CollectionRecord,
+  CollectionWriteData,
+  PaginatedCollectionsResult,
+} from '../db/queries';
 import type { IpcResponse } from './storageService';
 
 const optionalNullableString = z
@@ -247,6 +253,28 @@ export function handleListCollections(
       success: true,
       data: records,
       message: 'Daftar koleksi berhasil dimuat.',
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      message: formatValidationError(error, 'Gagal memuat daftar koleksi.'),
+    };
+  }
+}
+
+/**
+ * Lists paginated catalog records with optional search and filter parameters.
+ */
+export function handleListCollectionsPaged(
+  filter?: CollectionFilterParams
+): IpcResponse<PaginatedCollectionsResult> {
+  try {
+    const result = listCollectionsPaged(filter);
+    return {
+      success: true,
+      data: result,
+      message: 'Daftar koleksi halaman berhasil dimuat.',
     };
   } catch (error) {
     return {

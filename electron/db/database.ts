@@ -38,6 +38,12 @@ export function initDatabase(): Database.Database {
     const db = new Database(dbPath);
     db.pragma('journal_mode = WAL');
     db.pragma('foreign_keys = ON');
+    // Scale tuning for 100,000+ collections (safe defaults on desktop PCs)
+    db.pragma('busy_timeout = 5000');
+    db.pragma('synchronous = NORMAL');
+    db.pragma('cache_size = -64000'); // 64 MB page cache
+    db.pragma('temp_store = MEMORY');
+    db.pragma('mmap_size = 268435456'); // 256 MB memory-mapped I/O
 
     db.exec(`
       CREATE TABLE IF NOT EXISTS collections (
@@ -66,6 +72,10 @@ export function initDatabase(): Database.Database {
       CREATE INDEX IF NOT EXISTS idx_collections_type ON collections(collection_type);
       CREATE INDEX IF NOT EXISTS idx_collections_title ON collections(title);
       CREATE INDEX IF NOT EXISTS idx_collections_year ON collections(publish_year);
+      CREATE INDEX IF NOT EXISTS idx_collections_updated_id ON collections(updated_at DESC, id DESC);
+      CREATE INDEX IF NOT EXISTS idx_collections_type_year ON collections(collection_type, publish_year);
+      CREATE INDEX IF NOT EXISTS idx_collections_ddc ON collections(ddc_code);
+      CREATE INDEX IF NOT EXISTS idx_collections_call_number ON collections(call_number);
 
       CREATE TABLE IF NOT EXISTS app_settings (
         key TEXT PRIMARY KEY,
@@ -84,6 +94,75 @@ export function initDatabase(): Database.Database {
 
       CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at);
     `);
+
+    // Initialize FTS5 full-text search index for sub-50ms search at 100,000+ rows.
+    // Falls back gracefully if SQLite build lacks FTS5.
+    try {
+      db.exec(`
+        CREATE VIRTUAL TABLE IF NOT EXISTS collections_fts USING fts5(
+          title,
+          author_or_creator,
+          publisher,
+          subject_or_region,
+          call_number,
+          ddc_code,
+          notes,
+          extra_metadata,
+          content='collections',
+          content_rowid='id',
+          tokenize='unicode61 remove_diacritics 2'
+        );
+
+        CREATE TRIGGER IF NOT EXISTS trg_collections_ai AFTER INSERT ON collections BEGIN
+          INSERT INTO collections_fts(
+            rowid, title, author_or_creator, publisher, subject_or_region,
+            call_number, ddc_code, notes, extra_metadata
+          ) VALUES (
+            new.id, new.title, COALESCE(new.author_or_creator, ''), COALESCE(new.publisher, ''),
+            COALESCE(new.subject_or_region, ''), COALESCE(new.call_number, ''),
+            COALESCE(new.ddc_code, ''), COALESCE(new.notes, ''), COALESCE(new.extra_metadata, '')
+          );
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS trg_collections_ad AFTER DELETE ON collections BEGIN
+          INSERT INTO collections_fts(
+            collections_fts, rowid, title, author_or_creator, publisher,
+            subject_or_region, call_number, ddc_code, notes, extra_metadata
+          ) VALUES (
+            'delete', old.id, old.title, COALESCE(old.author_or_creator, ''), COALESCE(old.publisher, ''),
+            COALESCE(old.subject_or_region, ''), COALESCE(old.call_number, ''),
+            COALESCE(old.ddc_code, ''), COALESCE(old.notes, ''), COALESCE(old.extra_metadata, '')
+          );
+        END;
+
+        CREATE TRIGGER IF NOT EXISTS trg_collections_au AFTER UPDATE ON collections BEGIN
+          INSERT INTO collections_fts(
+            collections_fts, rowid, title, author_or_creator, publisher,
+            subject_or_region, call_number, ddc_code, notes, extra_metadata
+          ) VALUES (
+            'delete', old.id, old.title, COALESCE(old.author_or_creator, ''), COALESCE(old.publisher, ''),
+            COALESCE(old.subject_or_region, ''), COALESCE(old.call_number, ''),
+            COALESCE(old.ddc_code, ''), COALESCE(old.notes, ''), COALESCE(old.extra_metadata, '')
+          );
+          INSERT INTO collections_fts(
+            rowid, title, author_or_creator, publisher, subject_or_region,
+            call_number, ddc_code, notes, extra_metadata
+          ) VALUES (
+            new.id, new.title, COALESCE(new.author_or_creator, ''), COALESCE(new.publisher, ''),
+            COALESCE(new.subject_or_region, ''), COALESCE(new.call_number, ''),
+            COALESCE(new.ddc_code, ''), COALESCE(new.notes, ''), COALESCE(new.extra_metadata, '')
+          );
+        END;
+      `);
+
+      const colCount = (db.prepare('SELECT COUNT(*) AS c FROM collections').get() as { c: number }).c;
+      const ftsCount = (db.prepare('SELECT COUNT(*) AS c FROM collections_fts').get() as { c: number }).c;
+      if (colCount > 0 && ftsCount !== colCount) {
+        db.exec("INSERT INTO collections_fts(collections_fts) VALUES('rebuild');");
+      }
+    } catch {
+      // Gracefully continue with standard LIKE queries if FTS5 is unavailable
+    }
 
     const defaultStoragePath = getDefaultStorageRootPath();
     const insertDefaultSetting = db.prepare(

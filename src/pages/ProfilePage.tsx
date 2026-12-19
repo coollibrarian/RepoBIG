@@ -43,6 +43,7 @@ export interface ProfilePageProps {
   onOpenChangePassword: () => void;
   onSignOut?: () => void | Promise<void>;
   onProfileSaved?: () => void;
+  hideAccountActions?: boolean;
 }
 
 const EDUCATION_LEVEL_OPTIONS: EducationLevel[] = [
@@ -126,6 +127,7 @@ export function ProfilePage({
   onOpenChangePassword,
   onSignOut,
   onProfileSaved,
+  hideAccountActions = false,
 }: ProfilePageProps): ReactElement {
   const { profile, isOnline, updateBiodata } = useAuth();
 
@@ -380,27 +382,29 @@ export function ProfilePage({
           </p>
         </div>
 
-        <div className="flex w-full flex-col gap-2 sm:w-48">
-          <Button
-            variant="outline"
-            onClick={onOpenChangePassword}
-            disabled={!isOnline}
-            icon={<SecurityLockIcon2D className="h-4 w-4" />}
-            className="w-full"
-          >
-            Ubah Kata Sandi
-          </Button>
-          {onSignOut ? (
+        {!hideAccountActions ? (
+          <div className="flex w-full flex-col gap-2 sm:w-48">
             <Button
-              variant="danger"
-              onClick={() => void onSignOut()}
-              icon={<LogOut className="h-4 w-4" />}
+              variant="outline"
+              onClick={onOpenChangePassword}
+              disabled={!isOnline}
+              icon={<SecurityLockIcon2D className="h-4 w-4" />}
               className="w-full"
             >
-              Keluar
+              Ubah Kata Sandi
             </Button>
-          ) : null}
-        </div>
+            {onSignOut ? (
+              <Button
+                variant="danger"
+                onClick={() => void onSignOut()}
+                icon={<LogOut className="h-4 w-4" />}
+                className="w-full"
+              >
+                Keluar
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <Card className="p-6">

@@ -133,4 +133,14 @@ export interface CollectionListFilter {
   collectionType?: CollectionType | 'ALL';
   publishYear?: number | null;
   scale?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface PaginatedCollectionsResult {
+  items: CollectionRecord[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
 }

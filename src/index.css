@@ -67,3 +67,73 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* 3D Book Cover Mockup Utilities */
+.book-3d-scene {
+  perspective: 900px;
+}
+
+.book-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateY(-18deg) rotateX(2deg);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease;
+}
+
+.book-3d-scene:hover .book-3d {
+  transform: rotateY(-8deg) rotateX(1deg) translateY(-2px);
+}
+
+.book-3d-lg {
+  transform: rotateY(-10deg) rotateX(1deg);
+}
+
+.book-3d-scene:hover .book-3d-lg {
+  transform: rotateY(-2deg) rotateX(0deg) translateY(-3px);
+}
+
+.book-3d-pages {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  right: -6px;
+  width: 7px;
+  background: repeating-linear-gradient(
+    90deg,
+    #f8fafc 0px,
+    #f8fafc 1px,
+    #cbd5e1 1px,
+    #cbd5e1 2px
+  );
+  transform: rotateY(72deg) translateZ(1px);
+  transform-origin: left center;
+  border-top: 1px solid #cbd5e1;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.book-3d-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 5px;
+  background: linear-gradient(
+    90deg,
+    rgba(15, 23, 42, 0.34) 0%,
+    rgba(15, 23, 42, 0.12) 60%,
+    rgba(255, 255, 255, 0.18) 100%
+  );
+  pointer-events: none;
+}
+
+.book-3d-shadow {
+  box-shadow:
+    -4px 6px 14px rgba(15, 23, 42, 0.22),
+    2px 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.book-3d-shadow-lg {
+  box-shadow:
+    -10px 16px 32px rgba(15, 23, 42, 0.22),
+    4px 6px 14px rgba(15, 23, 42, 0.1);
+}

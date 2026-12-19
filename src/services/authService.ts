@@ -753,17 +753,38 @@ export async function listAllProfiles(): Promise<AuthActionResult<UserProfile[]>
         ? (activeUser.user_metadata as Record<string, unknown>)
         : undefined;
 
-    for (const columns of columnAttempts) {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select(columns)
-        .order('created_at', { ascending: false })
-        .returns<ProfileRow[]>();
+    const MAX_PROFILES_LIMIT = 10_000;
+    const BATCH_SIZE = 1_000;
 
-      if (!error) {
+    for (const columns of columnAttempts) {
+      const collected: ProfileRow[] = [];
+      let hadError = false;
+
+      for (let from = 0; from < MAX_PROFILES_LIMIT; from += BATCH_SIZE) {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select(columns)
+          .order('created_at', { ascending: false })
+          .range(from, from + BATCH_SIZE - 1)
+          .returns<ProfileRow[]>();
+
+        if (error) {
+          lastErrorMessage = error.message;
+          hadError = true;
+          break;
+        }
+
+        const batch = data ?? [];
+        collected.push(...batch);
+        if (batch.length < BATCH_SIZE) {
+          break;
+        }
+      }
+
+      if (!hadError) {
         return {
           success: true,
-          data: (data ?? []).map((row) =>
+          data: collected.map((row) =>
             mapProfileRow(
               row,
               activeUser && row.id === activeUser.id ? activeUserMeta : undefined
@@ -772,7 +793,6 @@ export async function listAllProfiles(): Promise<AuthActionResult<UserProfile[]>
           message: 'Daftar pengguna berhasil dimuat.',
         };
       }
-      lastErrorMessage = error.message;
     }
 
     return {

@@ -14,13 +14,13 @@ import logoLibBig from '@/assets/branding/logo-lib-big.jpg';
 import { ProfileBadgeIcon2D } from '@/components/brand/FeatureIcons2D';
 import { InstitutionalAccentStrip, PillarEmblem2D } from '@/components/brand/GeospatialElements2D';
 import { CatalogIcon2D, PdfStudioIcon2D } from '@/components/brand/SidebarIcons2D';
+import { UserProfileDashboard } from '@/components/portal/UserProfileDashboard';
 import { UserWelcomePage } from '@/components/portal/UserWelcomePage';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { INPUT_CLASS_NAME } from '@/components/ui/FormField';
 import { CatalogList } from '@/pages/CatalogList';
-import { ProfilePage } from '@/pages/ProfilePage';
 import { cn } from '@/utils/cn';
 import { COLLECTION_TYPE_LABELS } from '@/utils/formatters';
 import type { ReactElement } from 'react';
@@ -31,6 +31,10 @@ import type { CollectionType } from '@/types/ipc';
 export interface UserPortalProps {
   records: CollectionRecord[];
   allRecords?: CollectionRecord[];
+  totalCount?: number;
+  page?: number;
+  pageSize?: number;
+  totalPages?: number;
   isLoading: boolean;
   errorMessage: string | null;
   filter: CollectionListFilter;
@@ -63,6 +67,10 @@ const noopAsync = async (): Promise<void> => {};
 export function UserPortal({
   records,
   allRecords,
+  totalCount,
+  page,
+  pageSize,
+  totalPages,
   isLoading,
   errorMessage,
   filter,
@@ -331,16 +339,20 @@ export function UserPortal({
           </div>
         ) : activeTab === 'profile' && !isOfflineGuest ? (
           <div className="space-y-4">
-            <div>
-              <Button
-                variant="outline"
-                onClick={() => setActiveTab('catalog')}
-                icon={<ArrowLeft className="h-4 w-4" />}
-              >
-                Kembali ke Katalog Koleksi
-              </Button>
-            </div>
-            <ProfilePage
+            <UserProfileDashboard
+              profile={profile}
+              records={allRecords ?? records}
+              totalCatalogCount={totalCount ?? (allRecords ?? records).length}
+              isAdminPreview={isAdminPreview}
+              onOpenCatalog={(type) => {
+                onFilterChange({
+                  ...filter,
+                  collectionType: type ?? 'ALL',
+                  page: 1,
+                });
+                setActiveTab('catalog');
+              }}
+              onOpenPdfStudio={() => setActiveTab('pdf_studio')}
               onOpenChangePassword={onOpenChangePassword}
               onSignOut={isAdminPreview ? undefined : onSignOut}
             />
@@ -464,6 +476,10 @@ export function UserPortal({
 
             <CatalogList
               records={records}
+              totalCount={totalCount}
+              page={page}
+              pageSize={pageSize}
+              totalPages={totalPages}
               isLoading={isLoading}
               errorMessage={errorMessage}
               isReadOnly={true}
