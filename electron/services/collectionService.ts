@@ -5,6 +5,7 @@ import {
   getCollectionById,
   listCollections,
   listCollectionsPaged,
+  setCollectionHidden,
   updateCollection,
 } from '../db/queries';
 import { copyAttachmentToStorage, deleteStorageFile } from './storageService';
@@ -374,6 +375,38 @@ export function handleUpdateCollection(
       success: false,
       data: null,
       message: formatValidationError(error, 'Gagal memperbarui koleksi.'),
+    };
+  }
+}
+
+/**
+ * Toggles the hidden state (is_hidden) of a collection record.
+ */
+export function handleSetCollectionHidden(
+  id: number,
+  isHidden: boolean
+): IpcResponse<CollectionRecord> {
+  try {
+    const updated = setCollectionHidden(id, isHidden);
+    if (!updated) {
+      return {
+        success: false,
+        data: null,
+        message: 'Data koleksi tidak ditemukan.',
+      };
+    }
+    return {
+      success: true,
+      data: updated,
+      message: isHidden
+        ? 'Koleksi berhasil disembunyikan dari tampilan pengguna.'
+        : 'Koleksi kembali ditampilkan ke pengguna.',
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      message: formatValidationError(error, 'Gagal mengubah visibilitas koleksi.'),
     };
   }
 }

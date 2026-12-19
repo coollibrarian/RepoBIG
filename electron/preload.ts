@@ -35,6 +35,8 @@ const repoigApi = {
   collections: {
     list: (filter?: unknown) => ipcRenderer.invoke('collections:list', filter),
     listPaged: (filter?: unknown) => ipcRenderer.invoke('collections:listPaged', filter),
+    setHidden: (id: number, isHidden: boolean) =>
+      ipcRenderer.invoke('collections:setHidden', id, isHidden),
     getById: (id: number) => ipcRenderer.invoke('collections:getById', id),
     create: (payload: unknown) => ipcRenderer.invoke('collections:create', payload),
     update: (id: number, payload: unknown) => ipcRenderer.invoke('collections:update', id, payload),

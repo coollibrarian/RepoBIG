@@ -155,6 +155,7 @@ export interface RepoIgApi {
     getById: (id: number) => Promise<IpcResponse<CollectionRecord>>;
     create: (payload: CollectionInputPayload) => Promise<IpcResponse<CollectionRecord>>;
     update: (id: number, payload: CollectionInputPayload) => Promise<IpcResponse<CollectionRecord>>;
+    setHidden: (id: number, isHidden: boolean) => Promise<IpcResponse<CollectionRecord>>;
     delete: (id: number) => Promise<IpcResponse<boolean>>;
   };
   backup: {

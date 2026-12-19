@@ -27,6 +27,7 @@ export interface CollectionRecord {
   external_url: string | null;
   extra_metadata: string;
   notes: string | null;
+  is_hidden?: number;
   created_at: string;
   updated_at: string;
 }
@@ -58,6 +59,7 @@ export interface CollectionFilterParams {
   scale?: string;
   page?: number;
   pageSize?: number;
+  includeHidden?: boolean;
 }
 
 export interface PaginatedCollectionsResult {
@@ -199,6 +201,10 @@ function buildCollectionWhereClause(filter: CollectionFilterParams): {
 } {
   const clauses: string[] = [];
   const params: Array<string | number> = [];
+
+  if (!filter.includeHidden) {
+    clauses.push('COALESCE(c.is_hidden, 0) = 0');
+  }
 
   if (filter.collectionType && filter.collectionType !== 'ALL') {
     clauses.push('c.collection_type = ?');
@@ -461,5 +467,29 @@ export function deleteCollection(id: number): boolean {
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error';
     throw new Error(`Failed to delete collection #${id}: ${message}`);
+  }
+}
+
+/**
+ * Sets or clears the visibility flag (is_hidden) of a collection record.
+ * Hidden collections remain visible to Admin/Super Admin for metadata fixes
+ * but are excluded from User / Read-Only catalog views.
+ */
+export function setCollectionHidden(id: number, isHidden: boolean): CollectionRecord | null {
+  try {
+    const db = getDatabase();
+    const stmt = db.prepare(`
+      UPDATE collections
+      SET is_hidden = ?, updated_at = datetime('now', 'localtime')
+      WHERE id = ?
+    `);
+    const result = stmt.run(isHidden ? 1 : 0, id);
+    if (result.changes === 0) {
+      return null;
+    }
+    return getCollectionById(id);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    throw new Error(`Failed to update visibility for collection #${id}: ${message}`);
   }
 }

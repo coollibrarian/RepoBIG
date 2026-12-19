@@ -5,10 +5,10 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Copy,
   Edit3,
   ExternalLink,
   Eye,
+  EyeOff,
   FilePlus2,
   FileText,
   Image as ImageIcon,
@@ -47,7 +47,7 @@ export interface CatalogListProps {
   onRefresh: () => void;
   onCreateNew: () => void;
   onEdit: (record: CollectionRecord) => void;
-  onDuplicate: (record: CollectionRecord) => void;
+  onToggleHidden?: (record: CollectionRecord) => Promise<void>;
   onDelete: (record: CollectionRecord) => Promise<void>;
 }
 
@@ -92,7 +92,7 @@ export function CatalogList({
   onRefresh,
   onCreateNew,
   onEdit,
-  onDuplicate,
+  onToggleHidden,
   onDelete,
 }: CatalogListProps): ReactElement {
   const [inspectRecord, setInspectRecord] = useState<CollectionRecord | null>(null);
@@ -346,7 +346,10 @@ export function CatalogList({
                   return (
                     <tr
                       key={record.id}
-                      className="align-middle transition-colors duration-150 hover:bg-[#F8FAFC]"
+                      className={cn(
+                        'align-middle transition-colors duration-150 hover:bg-[#F8FAFC]',
+                        record.is_hidden === 1 && 'bg-amber-50/40'
+                      )}
                     >
                       {/* 3D Preview + Metadata */}
                       <td className="px-5 py-4">
@@ -417,24 +420,32 @@ export function CatalogList({
 
                       {/* Status */}
                       <td className="whitespace-nowrap px-4 py-4">
-                        {record.file_path ? (
-                          <div className="flex flex-col gap-0.5">
-                            <span className="inline-flex w-fit items-center rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-0.5 text-[11px] font-semibold text-[#15803D]">
-                              {extra.status_akses || 'Tersedia'}
+                        <div className="flex flex-col gap-1">
+                          {record.file_path ? (
+                            <div className="flex flex-col gap-0.5">
+                              <span className="inline-flex w-fit items-center rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-0.5 text-[11px] font-semibold text-[#15803D]">
+                                {extra.status_akses || 'Tersedia'}
+                              </span>
+                              <span className="pl-1 font-mono text-[10px] text-[#64748B]">
+                                {formatBytes(record.file_size_bytes)}
+                              </span>
+                            </div>
+                          ) : record.external_url ? (
+                            <span className="inline-flex w-fit items-center rounded-full border border-[#BAE6FD] bg-[#F0F9FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#0369A1]">
+                              Tautan Web
                             </span>
-                            <span className="pl-1 font-mono text-[10px] text-[#64748B]">
-                              {formatBytes(record.file_size_bytes)}
+                          ) : (
+                            <span className="inline-flex w-fit items-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569]">
+                              Fisik
                             </span>
-                          </div>
-                        ) : record.external_url ? (
-                          <span className="inline-flex items-center rounded-full border border-[#BAE6FD] bg-[#F0F9FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#0369A1]">
-                            Tautan Web
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569]">
-                            Fisik
-                          </span>
-                        )}
+                          )}
+                          {record.is_hidden === 1 ? (
+                            <span className="inline-flex w-fit items-center gap-1 rounded-full border border-[#FCD34D] bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#92400E]">
+                              <EyeOff className="h-3 w-3" />
+                              Disembunyikan
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
 
                       {/* Berkas */}
@@ -506,14 +517,29 @@ export function CatalogList({
                               >
                                 <Edit3 className="h-4 w-4" />
                               </button>
-                              <button
-                                type="button"
-                                onClick={() => onDuplicate(record)}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#475569] transition-colors hover:bg-[#F1F5F9]"
-                                title="Duplikat entri"
-                              >
-                                <Copy className="h-4 w-4" />
-                              </button>
+                              {onToggleHidden ? (
+                                <button
+                                  type="button"
+                                  onClick={() => void onToggleHidden(record)}
+                                  className={cn(
+                                    'inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors',
+                                    record.is_hidden === 1
+                                      ? 'bg-[#FEF3C7] text-[#B45309] hover:bg-[#FDE68A]'
+                                      : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#1E3A8A]'
+                                  )}
+                                  title={
+                                    record.is_hidden === 1
+                                      ? 'Tampilkan kembali ke pengguna'
+                                      : 'Sembunyikan sementara dari pengguna (untuk perbaikan metadata)'
+                                  }
+                                >
+                                  {record.is_hidden === 1 ? (
+                                    <Eye className="h-4 w-4" />
+                                  ) : (
+                                    <EyeOff className="h-4 w-4" />
+                                  )}
+                                </button>
+                              ) : null}
                               <button
                                 type="button"
                                 onClick={() => setDeleteTarget(record)}

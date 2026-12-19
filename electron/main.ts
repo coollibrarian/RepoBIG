@@ -15,6 +15,7 @@ import {
   handleGetCollectionById,
   handleListCollections,
   handleListCollectionsPaged,
+  handleSetCollectionHidden,
   handleUpdateCollection,
 } from './services/collectionService';
 import { exportCatalogData } from './services/exportService';
@@ -459,6 +460,29 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('collections:listPaged', (_event, filter?: CollectionFilterParams) => {
     return handleListCollectionsPaged(filter);
+  });
+
+  ipcMain.handle('collections:setHidden', (event, id: number, isHidden: boolean) => {
+    const untrusted = denyUntrustedSender(event, 'collections:setHidden');
+    if (untrusted) {
+      return untrusted;
+    }
+    const denied = requireAdminAccess();
+    if (denied) {
+      recordAuditLog({ action: 'UNAUTHORIZED_ATTEMPT', target: 'collections:setHidden' });
+      return denied;
+    }
+    const result = handleSetCollectionHidden(id, Boolean(isHidden));
+    if (result.success && result.data) {
+      recordAuditLog({
+        action: isHidden ? 'COLLECTION_HIDE' : 'COLLECTION_UNHIDE',
+        target: `#${id} ${result.data.title}`,
+        details: isHidden
+          ? 'Koleksi disembunyikan dari tampilan pengguna.'
+          : 'Koleksi ditampilkan kembali ke pengguna.',
+      });
+    }
+    return result;
   });
 
   ipcMain.handle('collections:getById', (_event, id: number) => {

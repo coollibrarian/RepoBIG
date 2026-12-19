@@ -137,44 +137,54 @@ export function App(): ReactElement {
     }
   }, []);
 
-  const loadCollections = useCallback(async (filter: CollectionListFilter): Promise<void> => {
-    setIsLoadingRecords(true);
-    setRecordsError(null);
-    try {
-      const response = await window.repoig.collections.listPaged({
-        ...filter,
-        page: filter.page ?? 1,
-        pageSize: filter.pageSize ?? 25,
-      });
-      if (response.success && response.data) {
-        setRecords(response.data.items);
-        setTotalRecordsCount(response.data.totalCount);
-        setCurrentPage(response.data.page);
-        setPageSize(response.data.pageSize);
-        setTotalPages(response.data.totalPages);
-      } else {
-        setRecordsError(response.message || 'Gagal memuat daftar koleksi.');
+  const canSeeHidden = isAdmin && !isPreviewingUserView;
+
+  const loadCollections = useCallback(
+    async (filter: CollectionListFilter): Promise<void> => {
+      setIsLoadingRecords(true);
+      setRecordsError(null);
+      try {
+        const response = await window.repoig.collections.listPaged({
+          ...filter,
+          page: filter.page ?? 1,
+          pageSize: filter.pageSize ?? 25,
+          includeHidden: canSeeHidden,
+        });
+        if (response.success && response.data) {
+          setRecords(response.data.items);
+          setTotalRecordsCount(response.data.totalCount);
+          setCurrentPage(response.data.page);
+          setPageSize(response.data.pageSize);
+          setTotalPages(response.data.totalPages);
+        } else {
+          setRecordsError(response.message || 'Gagal memuat daftar koleksi.');
+        }
+      } catch (error) {
+        setRecordsError(
+          error instanceof Error ? error.message : 'Tidak dapat memuat daftar koleksi.'
+        );
+      } finally {
+        setIsLoadingRecords(false);
       }
-    } catch (error) {
-      setRecordsError(
-        error instanceof Error ? error.message : 'Tidak dapat memuat daftar koleksi.'
-      );
-    } finally {
-      setIsLoadingRecords(false);
-    }
-  }, []);
+    },
+    [canSeeHidden]
+  );
 
   const loadAllCollections = useCallback(async (): Promise<void> => {
     try {
       // Cap secondary dashboard preview query at 200 latest items to prevent OOM at 100K scale
-      const response = await window.repoig.collections.list({ page: 1, pageSize: 200 });
+      const response = await window.repoig.collections.list({
+        page: 1,
+        pageSize: 200,
+        includeHidden: canSeeHidden,
+      });
       if (response.success && response.data) {
         setAllRecords(response.data);
       }
     } catch {
       // Ignore secondary dashboard list failure; stats error handles surface reporting
     }
-  }, []);
+  }, [canSeeHidden]);
 
   const loadAllUsers = useCallback(async (): Promise<void> => {
     if (!isSupabaseReady || !isOnline) {
@@ -250,10 +260,15 @@ export function App(): ReactElement {
     setActivePage('create');
   };
 
-  const handleDuplicateRecord = (record: CollectionRecord): void => {
-    setFormMode('duplicate');
-    setSelectedRecord(record);
-    setActivePage('create');
+  const handleToggleHiddenRecord = async (record: CollectionRecord): Promise<void> => {
+    const nextHidden = record.is_hidden !== 1;
+    const response = await window.repoig.collections.setHidden(record.id, nextHidden);
+    if (response.success) {
+      await loadCollections(catalogFilter);
+      await loadAllCollections();
+    } else {
+      setRecordsError(response.message || 'Gagal mengubah visibilitas koleksi.');
+    }
   };
 
   const handleDeleteRecord = async (record: CollectionRecord): Promise<void> => {
@@ -309,7 +324,6 @@ export function App(): ReactElement {
   if (!isAdmin || isPreviewingUserView) {
     return (
       <>
-        <WindowControlsPopup />
         <UserPortal
           records={records}
           allRecords={allRecords}
@@ -343,7 +357,6 @@ export function App(): ReactElement {
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#CFD8E3] text-[#1E1E1E]">
-      <WindowControlsPopup />
       <Sidebar
         activePage={activePage}
         isReadOnly={false}
@@ -438,7 +451,7 @@ export function App(): ReactElement {
               onRefresh={() => void loadCollections(catalogFilter)}
               onCreateNew={() => handleNavigate('create')}
               onEdit={handleEditRecord}
-              onDuplicate={handleDuplicateRecord}
+              onToggleHidden={handleToggleHiddenRecord}
               onDelete={handleDeleteRecord}
             />
           ) : null}

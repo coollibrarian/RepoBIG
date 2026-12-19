@@ -10,7 +10,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import logoBig from '@/assets/branding/logo-big.png';
-import logoLibBig from '@/assets/branding/logo-lib-big.jpg';
+import { LogoWindowMenu } from '@/components/layout/LogoWindowMenu';
 import { ProfileBadgeIcon2D } from '@/components/brand/FeatureIcons2D';
 import { InstitutionalAccentStrip, PillarEmblem2D } from '@/components/brand/GeospatialElements2D';
 import { CatalogIcon2D, PdfStudioIcon2D } from '@/components/brand/SidebarIcons2D';
@@ -263,17 +263,8 @@ export function UserPortal({
             </Button>
           ) : null}
 
-          {/* Perpustakaan BIG Logo separated cleanly on the right of the header */}
-          <div
-            className="hidden shrink-0 items-center rounded-lg border border-[#AEBFD2] bg-[#E4EBF2] p-1 sm:flex"
-            title="Perpustakaan BIG"
-          >
-            <img
-              src={logoLibBig}
-              alt="Logo Perpustakaan BIG"
-              className="h-9 w-9 object-contain mix-blend-multiply"
-            />
-          </div>
+          {/* Perpustakaan BIG Logo with downward Window Controls menu */}
+          <LogoWindowMenu imageClassName="h-9 w-9" className="hidden sm:block" />
         </div>
       </header>
 
@@ -489,7 +480,6 @@ export function UserPortal({
               onRefresh={onRefresh}
               onCreateNew={noop}
               onEdit={noop}
-              onDuplicate={noop}
               onDelete={noopAsync}
             />
           </>

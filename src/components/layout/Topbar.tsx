@@ -1,6 +1,6 @@
 import { Eye, Wifi, WifiOff } from 'lucide-react';
 import logoBig from '@/assets/branding/logo-big.png';
-import logoLibBig from '@/assets/branding/logo-lib-big.jpg';
+import { LogoWindowMenu } from './LogoWindowMenu';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/utils/cn';
 import type { ReactElement } from 'react';
@@ -67,17 +67,8 @@ export function Topbar({
           <span className="lg:hidden">Pembaca</span>
         </Button>
 
-        {/* Perpustakaan BIG Logo positioned on the right side of the header */}
-        <div
-          className="hidden shrink-0 items-center gap-2 rounded-lg border border-[#AEBFD2] bg-[#E4EBF2] p-1 sm:flex"
-          title="Perpustakaan BIG"
-        >
-          <img
-            src={logoLibBig}
-            alt="Logo Perpustakaan BIG"
-            className="h-8 w-8 object-contain mix-blend-multiply"
-          />
-        </div>
+        {/* Perpustakaan BIG Logo with downward Window Controls menu */}
+        <LogoWindowMenu imageClassName="h-8 w-8" className="hidden sm:block" />
       </div>
     </header>
   );

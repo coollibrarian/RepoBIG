@@ -95,9 +95,31 @@ export function initDatabase(): Database.Database {
       CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at);
     `);
 
+    // Safe idempotent migration: add is_hidden column for temporarily hiding collections from users
+    const colInfo = db.prepare('PRAGMA table_info(collections)').all() as Array<{ name: string }>;
+    const hasIsHidden = colInfo.some((col) => col.name === 'is_hidden');
+    if (!hasIsHidden) {
+      db.exec('ALTER TABLE collections ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0;');
+    }
+    db.exec('CREATE INDEX IF NOT EXISTS idx_collections_is_hidden ON collections(is_hidden);');
+
     // Initialize FTS5 full-text search index for sub-50ms search at 100,000+ rows.
     // Falls back gracefully if SQLite build lacks FTS5.
     try {
+      const ftsSchemaVersion = '2';
+      const currentFtsRow = db
+        .prepare("SELECT value FROM app_settings WHERE key = 'collections_fts_version'")
+        .get() as { value: string } | undefined;
+
+      if (currentFtsRow?.value !== ftsSchemaVersion) {
+        db.exec(`
+          DROP TRIGGER IF EXISTS trg_collections_ai;
+          DROP TRIGGER IF EXISTS trg_collections_ad;
+          DROP TRIGGER IF EXISTS trg_collections_au;
+          DROP TABLE IF EXISTS collections_fts;
+        `);
+      }
+
       db.exec(`
         CREATE VIRTUAL TABLE IF NOT EXISTS collections_fts USING fts5(
           title,
@@ -118,9 +140,9 @@ export function initDatabase(): Database.Database {
             rowid, title, author_or_creator, publisher, subject_or_region,
             call_number, ddc_code, notes, extra_metadata
           ) VALUES (
-            new.id, new.title, COALESCE(new.author_or_creator, ''), COALESCE(new.publisher, ''),
-            COALESCE(new.subject_or_region, ''), COALESCE(new.call_number, ''),
-            COALESCE(new.ddc_code, ''), COALESCE(new.notes, ''), COALESCE(new.extra_metadata, '')
+            new.id, new.title, new.author_or_creator, new.publisher,
+            new.subject_or_region, new.call_number,
+            new.ddc_code, new.notes, new.extra_metadata
           );
         END;
 
@@ -129,9 +151,9 @@ export function initDatabase(): Database.Database {
             collections_fts, rowid, title, author_or_creator, publisher,
             subject_or_region, call_number, ddc_code, notes, extra_metadata
           ) VALUES (
-            'delete', old.id, old.title, COALESCE(old.author_or_creator, ''), COALESCE(old.publisher, ''),
-            COALESCE(old.subject_or_region, ''), COALESCE(old.call_number, ''),
-            COALESCE(old.ddc_code, ''), COALESCE(old.notes, ''), COALESCE(old.extra_metadata, '')
+            'delete', old.id, old.title, old.author_or_creator, old.publisher,
+            old.subject_or_region, old.call_number,
+            old.ddc_code, old.notes, old.extra_metadata
           );
         END;
 
@@ -140,25 +162,36 @@ export function initDatabase(): Database.Database {
             collections_fts, rowid, title, author_or_creator, publisher,
             subject_or_region, call_number, ddc_code, notes, extra_metadata
           ) VALUES (
-            'delete', old.id, old.title, COALESCE(old.author_or_creator, ''), COALESCE(old.publisher, ''),
-            COALESCE(old.subject_or_region, ''), COALESCE(old.call_number, ''),
-            COALESCE(old.ddc_code, ''), COALESCE(old.notes, ''), COALESCE(old.extra_metadata, '')
+            'delete', old.id, old.title, old.author_or_creator, old.publisher,
+            old.subject_or_region, old.call_number,
+            old.ddc_code, old.notes, old.extra_metadata
           );
           INSERT INTO collections_fts(
             rowid, title, author_or_creator, publisher, subject_or_region,
             call_number, ddc_code, notes, extra_metadata
           ) VALUES (
-            new.id, new.title, COALESCE(new.author_or_creator, ''), COALESCE(new.publisher, ''),
-            COALESCE(new.subject_or_region, ''), COALESCE(new.call_number, ''),
-            COALESCE(new.ddc_code, ''), COALESCE(new.notes, ''), COALESCE(new.extra_metadata, '')
+            new.id, new.title, new.author_or_creator, new.publisher,
+            new.subject_or_region, new.call_number,
+            new.ddc_code, new.notes, new.extra_metadata
           );
         END;
       `);
 
-      const colCount = (db.prepare('SELECT COUNT(*) AS c FROM collections').get() as { c: number }).c;
-      const ftsCount = (db.prepare('SELECT COUNT(*) AS c FROM collections_fts').get() as { c: number }).c;
-      if (colCount > 0 && ftsCount !== colCount) {
+      // Compare against the actual FTS5 shadow docsize table (NOT collections_fts,
+      // because external-content COUNT(*) mirrors collections and hides missing index rows).
+      const colCount = (
+        db.prepare('SELECT COUNT(*) AS c FROM collections').get() as { c: number }
+      ).c;
+      const docsizeCount = (
+        db.prepare('SELECT COUNT(*) AS c FROM collections_fts_docsize').get() as { c: number }
+      ).c;
+
+      if (currentFtsRow?.value !== ftsSchemaVersion || docsizeCount !== colCount) {
         db.exec("INSERT INTO collections_fts(collections_fts) VALUES('rebuild');");
+        db.prepare(
+          `INSERT INTO app_settings (key, value) VALUES ('collections_fts_version', ?)
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+        ).run(ftsSchemaVersion);
       }
     } catch {
       // Gracefully continue with standard LIKE queries if FTS5 is unavailable

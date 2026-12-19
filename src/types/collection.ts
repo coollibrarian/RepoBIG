@@ -104,6 +104,7 @@ export interface CollectionRecord {
   external_url: string | null;
   extra_metadata: string;
   notes: string | null;
+  is_hidden?: number;
   created_at: string;
   updated_at: string;
 }
@@ -135,6 +136,7 @@ export interface CollectionListFilter {
   scale?: string;
   page?: number;
   pageSize?: number;
+  includeHidden?: boolean;
 }
 
 export interface PaginatedCollectionsResult {
